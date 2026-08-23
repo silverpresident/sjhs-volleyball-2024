@@ -45,40 +45,57 @@ public class TournamentRoundsController : Controller
     {
         try
         {
-            // Get active tournament if not specified
             if (!tournamentId.HasValue)
             {
                 var activeTournament = await _activeTournamentService.GetActiveTournamentAsync();
+                if (activeTournament == null)
+                {
+                    TempData["ErrorMessage"] = "No active tournament found.";
+                    return RedirectToAction("Index", "Home");
+                }
                 tournamentId = activeTournament.Id;
             }
 
-            // Get first division if not specified
-            if (!divisionId.HasValue)
+            var tournament = await _context.Tournaments.FindAsync(tournamentId.Value);
+
+            var query = _context.TournamentRounds
+                .Include(tr => tr.Division)
+                .Include(tr => tr.Round)
+                .Where(tr => tr.TournamentId == tournamentId.Value);
+
+            if (divisionId.HasValue && divisionId.Value != Guid.Empty)
             {
-                var firstDivision = await _context.Divisions.AsNoTracking().FirstOrDefaultAsync();
-                if (firstDivision == null)
-                {
-                    TempData["ErrorMessage"] = "No divisions found. Please create a division first.";
-                    return RedirectToAction("Index", "Home");
-                }
-                divisionId = firstDivision.Id;
+                query = query.Where(tr => tr.DivisionId == divisionId.Value);
             }
 
-            var tournament = await _context.Tournaments.FindAsync(tournamentId.Value);
-            var division = await _context.Divisions.FindAsync(divisionId.Value);
+            var activeRounds = await query
+                .OrderBy(tr => tr.Division.Name)
+                .ThenBy(tr => tr.RoundNumber)
+                .ToListAsync();
+
+            var roundsViewModels = new List<TournamentRoundSummaryViewModel>();
+            foreach (var tr in activeRounds)
+            {
+                var summary = await _tournamentService.GetTournamentRoundSummaryAsync(tr.Id);
+                if (summary != null)
+                {
+                    roundsViewModels.Add(summary);
+                }
+            }
+
+            var selectedDivision = divisionId.HasValue && divisionId.Value != Guid.Empty
+                ? await _context.Divisions.FindAsync(divisionId.Value)
+                : null;
 
             var viewModel = new TournamentRoundsIndexViewModel
             {
                 TournamentId = tournamentId.Value,
-                DivisionId = divisionId.Value,
+                DivisionId = divisionId ?? Guid.Empty,
                 TournamentName = tournament?.Name ?? "Unknown Tournament",
-                DivisionName = division?.Name ?? "Unknown Division",
+                DivisionName = selectedDivision?.Name ?? "All Divisions",
+                Rounds = roundsViewModels
             };
             
-            var tournamentDivisionDetails = await _tournamentService.GetTournamentDivisionDetailsAsync(tournamentId.Value, divisionId.Value);
-            if (tournamentDivisionDetails != null){
-                viewModel.Rounds = tournamentDivisionDetails.Rounds;
-            }
             ViewBag.Divisions = await _activeTournamentService.GetTournamentDivisionsAsync();
            
             return View(viewModel);
@@ -1181,5 +1198,99 @@ public class TournamentRoundsController : Controller
             
             return View(model);
         }
+    }
+
+    // GET: Admin/TournamentRounds/OverrideGroups/5
+    public async Task<IActionResult> OverrideGroups(Guid id)
+    {
+        var round = await _tournamentRoundService.GetTournamentRoundByIdAsync(id);
+        if (round == null) return NotFound();
+
+        var roundTeams = await _tournamentRoundService.GetRoundTeamsAsync(id);
+        var viewModel = new OverrideGroupsViewModel
+        {
+            TournamentRoundId = id,
+            RoundName = round.Round?.Name ?? $"Round {round.RoundNumber}",
+            Teams = roundTeams.Select(t => new OverrideGroupsViewModel.OverrideGroupItem
+            {
+                TeamId = t.TeamId,
+                TeamName = t.Team?.Name ?? "Unknown",
+                SeedNumber = t.SeedNumber,
+                GroupName = t.GroupName
+            }).OrderBy(t => t.GroupName).ThenBy(t => t.SeedNumber).ToList()
+        };
+
+        return View(viewModel);
+    }
+
+    // POST: Admin/TournamentRounds/OverrideGroups
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> OverrideGroups(OverrideGroupsViewModel model)
+    {
+        var roundTeams = await _context.TournamentRoundTeams
+            .Where(trt => trt.TournamentRoundId == model.TournamentRoundId)
+            .ToListAsync();
+
+        var teamDict = roundTeams.ToDictionary(t => t.TeamId);
+        foreach (var item in model.Teams)
+        {
+            if (teamDict.TryGetValue(item.TeamId, out var trt))
+            {
+                trt.SeedNumber = item.SeedNumber;
+                trt.GroupName = item.GroupName?.Trim() ?? string.Empty;
+                trt.UpdatedAt = DateTime.Now;
+                trt.UpdatedBy = User.Identity?.Name ?? "admin";
+            }
+        }
+
+        await _context.SaveChangesAsync();
+        TempData["SuccessMessage"] = "Groups and seed numbers overridden successfully.";
+        return RedirectToAction(nameof(Details), new { id = model.TournamentRoundId });
+    }
+
+    // POST: Admin/TournamentRounds/RedrawTeams/5
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RedrawTeams(Guid id)
+    {
+        var round = await _tournamentRoundService.GetTournamentRoundByIdAsync(id);
+        if (round == null) return NotFound();
+
+        if (round.IsFinished || round.IsLocked)
+        {
+            TempData["ErrorMessage"] = "Cannot redraw teams in a finalized or locked round.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        var userName = User.Identity?.Name ?? "admin";
+        var roundTeams = await _tournamentRoundService.GetRoundTeamsAsync(id);
+
+        if (roundTeams.Any())
+        {
+            // Shuffle round teams randomly
+            var rng = new Random();
+            var shuffledTeams = roundTeams.OrderBy(_ => rng.Next()).ToList();
+            int groupCount = round.GroupsInRound ?? 2;
+            if (round.TeamsPerGroup.HasValue && round.TeamsPerGroup.Value > 0)
+            {
+                groupCount = (int)Math.Ceiling((double)shuffledTeams.Count / round.TeamsPerGroup.Value);
+            }
+            if (groupCount < 1) groupCount = 1;
+
+            for (int i = 0; i < shuffledTeams.Count; i++)
+            {
+                int groupIndex = i % groupCount;
+                shuffledTeams[i].GroupName = $"{(char)('A' + groupIndex)}";
+                shuffledTeams[i].SeedNumber = i + 1;
+                shuffledTeams[i].UpdatedAt = DateTime.Now;
+                shuffledTeams[i].UpdatedBy = userName;
+            }
+
+            await _context.SaveChangesAsync();
+            TempData["SuccessMessage"] = "Teams randomly re-drawn and group assignments updated.";
+        }
+
+        return RedirectToAction(nameof(Details), new { id });
     }
 }

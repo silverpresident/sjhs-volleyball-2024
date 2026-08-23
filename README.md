@@ -198,6 +198,18 @@ Key configuration settings required in appsettings.json:
   - Gap closure for contiguous seed numbering
   - Transaction-based processing for data integrity
   - Division-specific or tournament-wide seeding
+- **Automatic EF Core Migrations on Startup**
+  - Database schema is automatically checked and updated using `MigrateAsync()` on application startup.
+- **Advanced Match Scheduling & Sequencing**
+  - Circle/Berger round-robin scheduling algorithm prevents teams from playing back-to-back matches in Round 1.
+  - Chronological resequencing by time and court location, plus batch match schedule editing (`/Admin/Matches/BatchEdit`).
+- **Group Overrides & Team Re-Draw**
+  - Override team group assignments and seed numbers per round.
+  - Re-draw and shuffle teams into groups randomly.
+- **Court Schedule View**
+  - Dedicated public Court Schedule view (`/Rounds/CourtSchedule`) with complete schedule and court-grouped tabs.
+- **Print Optimization**
+  - Integrated `@media print` CSS rules for clean physical prints of schedules, standings, and round details.
 - **Announcer System** with priority-based queue management
   - Real-time announcement board with SignalR updates
   - Priority-based sequencing (Urgent, Info, Routine)

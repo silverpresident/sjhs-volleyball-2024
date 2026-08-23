@@ -259,6 +259,10 @@ namespace VolleyballRallyManager.Lib.Migrations
                     b.Property<int>("SequencingNumber")
                         .HasColumnType("int");
 
+                    b.Property<string>("Tag")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -355,11 +359,159 @@ namespace VolleyballRallyManager.Lib.Migrations
                     b.ToTable("Bulletins");
                 });
 
+            modelBuilder.Entity("VolleyballRallyManager.Lib.Models.ChatMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ChatRoomId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsRead")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("SenderId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SenderName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("Timestamp")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChatRoomId", "Timestamp");
+
+                    b.ToTable("ChatMessages");
+                });
+
+            modelBuilder.Entity("VolleyballRallyManager.Lib.Models.ChatRoom", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsSystemRoom")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("OwnerId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RequiredRole")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RoomType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ChatRooms");
+                });
+
+            modelBuilder.Entity("VolleyballRallyManager.Lib.Models.ChatRoomMembership", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ChatRoomId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsMuted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsRoomAdmin")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("JoinedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("LastReadAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChatRoomId");
+
+                    b.HasIndex("UserId", "ChatRoomId")
+                        .IsUnique();
+
+                    b.ToTable("ChatRoomMemberships");
+                });
+
             modelBuilder.Entity("VolleyballRallyManager.Lib.Models.Division", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ColorHex")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -441,7 +593,7 @@ namespace VolleyballRallyManager.Lib.Migrations
                     b.Property<string>("RefereeName")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<Guid>("RoundId")
+                    b.Property<Guid>("RoundTemplateId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("ScheduledTime")
@@ -451,6 +603,9 @@ namespace VolleyballRallyManager.Lib.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<Guid>("TournamentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TournamentRoundId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("UpdatedAt")
@@ -468,7 +623,7 @@ namespace VolleyballRallyManager.Lib.Migrations
 
                     b.HasIndex("HomeTeamId");
 
-                    b.HasIndex("RoundId");
+                    b.HasIndex("RoundTemplateId");
 
                     b.HasIndex("TournamentId");
 
@@ -571,7 +726,7 @@ namespace VolleyballRallyManager.Lib.Migrations
                     b.ToTable("MatchUpdates");
                 });
 
-            modelBuilder.Entity("VolleyballRallyManager.Lib.Models.Round", b =>
+            modelBuilder.Entity("VolleyballRallyManager.Lib.Models.RoundTemplate", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -584,12 +739,23 @@ namespace VolleyballRallyManager.Lib.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<bool>("IsPlayoff")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("QualifyingTeams")
+                    b.Property<string>("RecommendedMatchGenerationStrategy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("RecommendedQualifyingTeamsCount")
                         .HasColumnType("int");
+
+                    b.Property<string>("RecommendedTeamSelectionStrategy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("Sequence")
                         .HasColumnType("int");
@@ -603,7 +769,7 @@ namespace VolleyballRallyManager.Lib.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Rounds");
+                    b.ToTable("RoundTemplates", (string)null);
                 });
 
             modelBuilder.Entity("VolleyballRallyManager.Lib.Models.Team", b =>
@@ -670,6 +836,9 @@ namespace VolleyballRallyManager.Lib.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("RegistrationUrl")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime>("TournamentDate")
                         .HasColumnType("datetime2");
 
@@ -726,6 +895,16 @@ namespace VolleyballRallyManager.Lib.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("AdvancingTeamSelectionStrategy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("AdvancingTeamsCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CourtCount")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -736,30 +915,52 @@ namespace VolleyballRallyManager.Lib.Migrations
                     b.Property<Guid>("DivisionId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("GroupingStrategy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("GroupsInRound")
+                        .HasColumnType("int");
+
                     b.Property<bool>("IsFinished")
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsLocked")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsPlayoff")
+                        .HasColumnType("bit");
+
                     b.Property<string>("MatchGenerationStrategy")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int>("MatchIntervalMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("NextTournamentRoundId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid?>("PreviousTournamentRoundId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("RoundId")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<string>("QualifyingTeamSelectionStrategy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("QualifyingTeamsCount")
+                        .HasColumnType("int");
 
                     b.Property<int>("RoundNumber")
                         .HasColumnType("int");
 
-                    b.Property<string>("TeamSelectionMethod")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<Guid>("RoundTemplateId")
+                        .HasColumnType("uniqueidentifier");
 
-                    b.Property<int>("TeamsAdvancing")
+                    b.Property<TimeSpan>("StartTime")
+                        .HasColumnType("time");
+
+                    b.Property<int?>("TeamsPerGroup")
                         .HasColumnType("int");
 
                     b.Property<Guid>("TournamentId")
@@ -776,7 +977,7 @@ namespace VolleyballRallyManager.Lib.Migrations
 
                     b.HasIndex("DivisionId");
 
-                    b.HasIndex("RoundId");
+                    b.HasIndex("RoundTemplateId");
 
                     b.HasIndex("TournamentId");
 
@@ -802,9 +1003,6 @@ namespace VolleyballRallyManager.Lib.Migrations
                     b.Property<int>("Draws")
                         .HasColumnType("int");
 
-                    b.Property<int>("FinalRank")
-                        .HasColumnType("int");
-
                     b.Property<string>("GroupName")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -818,7 +1016,13 @@ namespace VolleyballRallyManager.Lib.Migrations
                     b.Property<int>("Points")
                         .HasColumnType("int");
 
-                    b.Property<Guid>("RoundId")
+                    b.Property<int>("Rank")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RankingPoints")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("RoundTemplateId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("ScoreAgainst")
@@ -859,7 +1063,7 @@ namespace VolleyballRallyManager.Lib.Migrations
 
                     b.HasIndex("DivisionId");
 
-                    b.HasIndex("RoundId");
+                    b.HasIndex("RoundTemplateId");
 
                     b.HasIndex("TeamId");
 
@@ -899,13 +1103,28 @@ namespace VolleyballRallyManager.Lib.Migrations
                     b.Property<int>("MatchesPlayed")
                         .HasColumnType("int");
 
-                    b.Property<int>("PointsConceded")
+                    b.Property<int>("Rank")
                         .HasColumnType("int");
 
-                    b.Property<int>("PointsScored")
+                    b.Property<int>("RankingPoints")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ScoreAgainst")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ScoreFor")
                         .HasColumnType("int");
 
                     b.Property<int>("SeedNumber")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SetsAgainst")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SetsFor")
                         .HasColumnType("int");
 
                     b.Property<Guid>("TeamId")
@@ -1000,6 +1219,28 @@ namespace VolleyballRallyManager.Lib.Migrations
                     b.Navigation("Announcement");
                 });
 
+            modelBuilder.Entity("VolleyballRallyManager.Lib.Models.ChatMessage", b =>
+                {
+                    b.HasOne("VolleyballRallyManager.Lib.Models.ChatRoom", "ChatRoom")
+                        .WithMany("Messages")
+                        .HasForeignKey("ChatRoomId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ChatRoom");
+                });
+
+            modelBuilder.Entity("VolleyballRallyManager.Lib.Models.ChatRoomMembership", b =>
+                {
+                    b.HasOne("VolleyballRallyManager.Lib.Models.ChatRoom", "ChatRoom")
+                        .WithMany("Memberships")
+                        .HasForeignKey("ChatRoomId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ChatRoom");
+                });
+
             modelBuilder.Entity("VolleyballRallyManager.Lib.Models.Match", b =>
                 {
                     b.HasOne("VolleyballRallyManager.Lib.Models.Team", "AwayTeam")
@@ -1020,9 +1261,9 @@ namespace VolleyballRallyManager.Lib.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("VolleyballRallyManager.Lib.Models.Round", "Round")
+                    b.HasOne("VolleyballRallyManager.Lib.Models.RoundTemplate", "Round")
                         .WithMany("Matches")
-                        .HasForeignKey("RoundId")
+                        .HasForeignKey("RoundTemplateId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -1092,9 +1333,9 @@ namespace VolleyballRallyManager.Lib.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("VolleyballRallyManager.Lib.Models.Round", "Round")
+                    b.HasOne("VolleyballRallyManager.Lib.Models.RoundTemplate", "Round")
                         .WithMany()
-                        .HasForeignKey("RoundId")
+                        .HasForeignKey("RoundTemplateId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -1119,9 +1360,9 @@ namespace VolleyballRallyManager.Lib.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("VolleyballRallyManager.Lib.Models.Round", "Round")
+                    b.HasOne("VolleyballRallyManager.Lib.Models.RoundTemplate", "Round")
                         .WithMany()
-                        .HasForeignKey("RoundId")
+                        .HasForeignKey("RoundTemplateId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -1186,6 +1427,13 @@ namespace VolleyballRallyManager.Lib.Migrations
                     b.Navigation("HistoryLogs");
                 });
 
+            modelBuilder.Entity("VolleyballRallyManager.Lib.Models.ChatRoom", b =>
+                {
+                    b.Navigation("Memberships");
+
+                    b.Navigation("Messages");
+                });
+
             modelBuilder.Entity("VolleyballRallyManager.Lib.Models.Division", b =>
                 {
                     b.Navigation("TournamentTeamDivisions");
@@ -1198,7 +1446,7 @@ namespace VolleyballRallyManager.Lib.Migrations
                     b.Navigation("Updates");
                 });
 
-            modelBuilder.Entity("VolleyballRallyManager.Lib.Models.Round", b =>
+            modelBuilder.Entity("VolleyballRallyManager.Lib.Models.RoundTemplate", b =>
                 {
                     b.Navigation("Matches");
                 });

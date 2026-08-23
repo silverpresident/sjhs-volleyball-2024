@@ -83,6 +83,15 @@ public class TournamentRound : BaseEntity
     [Display(Name = "Groups In Round")]
     public int? GroupsInRound { get; set; }
 
+    [Display(Name = "Match Interval (minutes)")]
+    public int MatchIntervalMinutes { get; set; } = 30;
+
+    [Display(Name = "Number of Courts")]
+    public int CourtCount { get; set; } = 2;
+
+    [Display(Name = "Start Time")]
+    public TimeSpan StartTime { get; set; } = new TimeSpan(9, 0, 0);
+
     // State Flags
     [Display(Name = "Is Finished")]
     public bool IsFinished { get; set; } = false;

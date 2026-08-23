@@ -1,0 +1,163 @@
+@model List<VolleyballRallyManager.Lib.Models.Match>
+
+@{
+    ViewData["Title"] = "Court Schedule";
+    var matchesByCourt = Model.GroupBy(m => string.IsNullOrEmpty(m.CourtLocation) ? "Unassigned Court" : m.CourtLocation)
+                              .OrderBy(g => g.Key).ToList();
+}
+
+<div class="container my-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="bi bi-calendar-range"></i> Court Schedule</h1>
+        <div>
+            @if (ViewBag.Divisions != null)
+            {
+                <div class="btn-group" role="group">
+                    <a class="btn btn-outline-secondary @(ViewBag.SelectedDivisionId == null ? "active" : "")" asp-action="CourtSchedule">All Divisions</a>
+                    @foreach (var division in (IEnumerable<VolleyballRallyManager.Lib.Models.TournamentDivision>)ViewBag.Divisions)
+                    {
+                        <a class="btn btn-outline-secondary @(ViewBag.SelectedDivisionId == division.DivisionId ? "active" : "")" asp-action="CourtSchedule" asp-route-divisionId="@division.DivisionId">
+                            @division.Division.Name
+                        </a>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <ul class="nav nav-tabs mb-4" id="scheduleTab" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="by-court-tab" data-bs-toggle="tab" data-bs-target="#by-court" type="button" role="tab">
+                <i class="bi bi-grid-3x3"></i> Grouped by Court
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="complete-list-tab" data-bs-toggle="tab" data-bs-target="#complete-list" type="button" role="tab">
+                <i class="bi bi-list-ul"></i> Complete Schedule
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="scheduleTabContent">
+        <!-- GROUPED BY COURT TAB -->
+        <div class="tab-pane fade show active" id="by-court" role="tabpanel">
+            <div class="row">
+                @foreach (var courtGroup in matchesByCourt)
+                {
+                    <div class="col-lg-6 mb-4">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header text-bg-custom fw-bold d-flex justify-content-between align-items-center">
+                                <span><i class="bi bi-geo-alt"></i> @courtGroup.Key</span>
+                                <span class="badge bg-light text-dark">@courtGroup.Count() matches</span>
+                            </div>
+                            <div class="card-body p-0">
+                                <div class="table-responsive">
+                                    <table class="table table-hover mb-0 align-middle">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Time</th>
+                                                <th>Match</th>
+                                                <th>Teams</th>
+                                                <th class="text-center">Score</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var match in courtGroup.OrderBy(m => m.ScheduledTime))
+                                            {
+                                                <tr>
+                                                    <td><small class="fw-semibold">@match.ScheduledTime.ToString("HH:mm")</small></td>
+                                                    <td>
+                                                        <a asp-controller="Matches" asp-action="Details" asp-route-id="@match.Id" class="fw-bold text-decoration-none">
+                                                            #@match.MatchNumber
+                                                        </a>
+                                                        <br />
+                                                        <small class="text-muted">@(match.Division?.Name)</small>
+                                                    </td>
+                                                    <td>
+                                                        <strong>@(match.HomeTeam?.Name ?? "TBD")</strong>
+                                                        <small class="text-muted">vs</small>
+                                                        <strong>@(match.AwayTeam?.Name ?? "TBD")</strong>
+                                                    </td>
+                                                    <td class="text-center fw-bold">
+                                                        @if (match.IsFinished)
+                                                        {
+                                                            <span class="badge bg-success">@match.HomeTeamScore - @match.AwayTeamScore</span>
+                                                        }
+                                                        else if (match.ActualStartTime.HasValue)
+                                                        {
+                                                            <span class="badge bg-primary">@match.HomeTeamScore - @match.AwayTeamScore</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="badge bg-secondary">vs</span>
+                                                        }
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- COMPLETE SCHEDULE TAB -->
+        <div class="tab-pane fade" id="complete-list" role="tabpanel">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover mb-0 align-middle">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Match #</th>
+                                    <th>Time</th>
+                                    <th>Court</th>
+                                    <th>Division & Round</th>
+                                    <th>Home Team</th>
+                                    <th class="text-center">Score</th>
+                                    <th>Away Team</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var match in Model.OrderBy(m => m.ScheduledTime).ThenBy(m => m.CourtLocation))
+                                {
+                                    <tr>
+                                        <td>
+                                            <a asp-controller="Matches" asp-action="Details" asp-route-id="@match.Id" class="fw-bold">
+                                                #@match.MatchNumber
+                                            </a>
+                                        </td>
+                                        <td>@match.ScheduledTime.ToString("HH:mm")</td>
+                                        <td><span class="badge bg-secondary">@(match.CourtLocation ?? "TBD")</span></td>
+                                        <td>
+                                            <small class="fw-bold">@(match.Division?.Name)</small><br />
+                                            <small class="text-muted">@(match.Round?.Name)</small>
+                                        </td>
+                                        <td><strong>@(match.HomeTeam?.Name ?? "TBD")</strong></td>
+                                        <td class="text-center fw-bold">
+                                            @if (match.IsFinished)
+                                            {
+                                                <span>@match.HomeTeamScore - @match.AwayTeamScore</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">vs</span>
+                                            }
+                                        </td>
+                                        <td><strong>@(match.AwayTeam?.Name ?? "TBD")</strong></td>
+                                        <td>@Html.DisplayFor(_ => match.MatchState, "MatchState")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

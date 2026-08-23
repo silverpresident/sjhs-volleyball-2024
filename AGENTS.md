@@ -57,7 +57,7 @@ This is a .NET 10.0 volleyball tournament management system with three main proj
 - Database entities must inherit from `BaseEntity`
 - Use Entity Framework Core migrations for schema changes
 - Always use parameterized queries to prevent SQL injection
-- Database initialization should use the `DatabaseInitialization` class
+- Database initialization should use the `DatabaseInitialization` class, which automatically runs `MigrateAsync()` on startup to apply EF Core migrations.
 - Connection strings must be stored in appsettings.json (never hardcoded)
 - Use `ApplicationDbContext` for all database operations
 - Apply `.AsNoTracking()` for read-only queries to improve performance
@@ -224,6 +224,8 @@ await _signalRService.SendMatchUpdateAsync(matchId, "Score updated");
 - Match updates should trigger immediate SignalR notifications
 - The theme colour of the project is green and gold.
 - Use DateTime.Now instead of DateTime.UtcNow
+- First round match generation uses the Berger/Circle algorithm to prevent back-to-back matches for teams.
+- Match numbers can be resequenced chronologically by scheduled time using `ResequenceByTimeAsync` or batch-edited in `/Admin/Matches/BatchEdit`.
 
 ## Memory File Rules
 - Maintain cross-project knowledge in root `MEMORY.md`.

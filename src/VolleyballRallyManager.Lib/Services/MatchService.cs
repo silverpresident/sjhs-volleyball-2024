@@ -582,7 +582,6 @@ public class MatchService : IMatchService
 
     public async Task<Match> UpdateMatchDetailsAsync(Guid matchId, DateTime? scheduledTime, string? courtLocation, string? refereeName, string? scorerName, string userId)
     {
-        int typeCount = 0;
         UpdateType updateType = UpdateType.Other;
         var match = await GetMatchAsync(matchId);
         if (match == null)
@@ -728,5 +727,50 @@ public class MatchService : IMatchService
         await _context.SaveChangesAsync();
 
         return matches.Count();
+    }
+
+    public async Task ResequenceByTimeAsync(Guid tournamentId, Guid? divisionId = null, Guid? roundId = null)
+    {
+        var query = _context.Matches.Where(m => m.TournamentId == tournamentId);
+        if (divisionId.HasValue)
+        {
+            query = query.Where(m => m.DivisionId == divisionId.Value);
+        }
+        if (roundId.HasValue)
+        {
+            query = query.Where(m => m.TournamentRoundId == roundId.Value || m.RoundTemplateId == roundId.Value);
+        }
+
+        var matches = await query
+            .OrderBy(m => m.ScheduledTime)
+            .ThenBy(m => m.CourtLocation)
+            .ToListAsync();
+
+        int num = 1;
+        foreach (var m in matches)
+        {
+            m.MatchNumber = num++;
+        }
+
+        await _context.SaveChangesAsync();
+    }
+
+    public async Task ResequenceMatchesAsync(Guid tournamentId, List<Guid> orderedMatchIds)
+    {
+        var matches = await _context.Matches
+            .Where(m => m.TournamentId == tournamentId && orderedMatchIds.Contains(m.Id))
+            .ToListAsync();
+
+        var matchDict = matches.ToDictionary(m => m.Id);
+        int num = 1;
+        foreach (var id in orderedMatchIds)
+        {
+            if (matchDict.TryGetValue(id, out var m))
+            {
+                m.MatchNumber = num++;
+            }
+        }
+
+        await _context.SaveChangesAsync();
     }
 }

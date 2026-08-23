@@ -230,6 +230,12 @@ public class TournamentAutomationWorker : BackgroundService
             return;
         }
         await notificationService.NotifyMatchFinishedAsync(tournamentEvent.Match);
+        if (tournamentEvent.Match.TournamentRoundId != Guid.Empty)
+        {
+            using var scope = _serviceScopeFactory.CreateScope();
+            var rankService = scope.ServiceProvider.GetRequiredService<IRanksService>();
+            await rankService.UpdateTeamRanksAsync(tournamentEvent.Match.TournamentRoundId);
+        }
         _logger.LogInformation("Processed MatchFinished notification for match {MatchId}", tournamentEvent.MatchId);
     }
 
@@ -252,6 +258,12 @@ public class TournamentAutomationWorker : BackgroundService
             return;
         }
         await notificationService.NotifyScoreUpdateAsync(tournamentEvent.Match);
+        if (tournamentEvent.Match.TournamentRoundId != Guid.Empty)
+        {
+            using var scope = _serviceScopeFactory.CreateScope();
+            var rankService = scope.ServiceProvider.GetRequiredService<IRanksService>();
+            await rankService.UpdateTeamRanksAsync(tournamentEvent.Match.TournamentRoundId);
+        }
         _logger.LogInformation("Processed ScoreUpdate notification for match {MatchId}", tournamentEvent.MatchId);
     }
 

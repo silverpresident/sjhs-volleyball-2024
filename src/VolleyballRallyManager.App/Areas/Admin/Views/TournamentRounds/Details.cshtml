@@ -186,6 +186,19 @@
                         <i class="bi bi-people"></i> Select Teams
                     </a>
                 }
+
+                @if (!Model.CurrentRound.IsFinished)
+                {
+                    <a asp-action="OverrideGroups" asp-route-id="@Model.CurrentRound.Id" class="btn btn-outline-primary">
+                        <i class="bi bi-pencil-square"></i> Override Groups / Seeds
+                    </a>
+                    <form asp-action="RedrawTeams" asp-route-id="@Model.CurrentRound.Id" method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-outline-secondary" onclick="return confirm('Randomly re-draw teams into groups for this round?');">
+                            <i class="bi bi-shuffle"></i> Re-draw Teams
+                        </button>
+                    </form>
+                }
                 else
                 {
                     <button type="button" class="btn btn-secondary" disabled
@@ -451,3 +464,31 @@
         </div>
     }
 </div>
+
+@section Scripts {
+    <script src="~/lib/signalr/dist/browser/signalr.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            if (typeof signalR !== 'undefined') {
+                const connection = new signalR.HubConnectionBuilder()
+                    .withUrl("/TournamentHub")
+                    .withAutomaticReconnect()
+                    .build();
+
+                connection.on("ScoreUpdated", function () {
+                    window.location.reload();
+                });
+
+                connection.on("MatchUpdated", function () {
+                    window.location.reload();
+                });
+
+                connection.on("MatchFinished", function () {
+                    window.location.reload();
+                });
+
+                connection.start().catch(err => console.error(err.toString()));
+            }
+        });
+    </script>
+}

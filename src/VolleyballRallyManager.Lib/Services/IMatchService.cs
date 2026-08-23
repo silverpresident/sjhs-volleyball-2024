@@ -273,4 +273,14 @@ public interface IMatchService
     /// <param name="tournamentId">The tournament ID.</param>
     /// <returns>Number of matches deleted.</returns>
     Task<int> DeleteAllMatchesByTournamentAsync(Guid tournamentId);
+
+    /// <summary>
+    /// Resequences match numbers for a tournament based on scheduled start time and court.
+    /// </summary>
+    Task ResequenceByTimeAsync(Guid tournamentId, Guid? divisionId = null, Guid? roundId = null);
+
+    /// <summary>
+    /// Updates match numbers according to a custom specified match ID order.
+    /// </summary>
+    Task ResequenceMatchesAsync(Guid tournamentId, List<Guid> orderedMatchIds);
 }

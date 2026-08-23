@@ -352,21 +352,22 @@ public class ScoringAutomationWorker : BackgroundService
     private async Task HandleMatchEndAsync(ScoringEvent scoringEvent, IMatchService matchService, ISignalRNotificationService notificationService, IAnnouncementService announcerService)
     {
         var match = await matchService.EndMatchAndLockSetsAsync(scoringEvent.MatchId, scoringEvent.Source);
-
+        var sets = await matchService.GetMatchSetsAsync(scoringEvent.MatchId);
+        int totalHomePoints = sets.Any() ? sets.Sum(s => s.HomeTeamScore) : match.HomeTeamScore;
+        int totalAwayPoints = sets.Any() ? sets.Sum(s => s.AwayTeamScore) : match.AwayTeamScore;
 
         var update = new MatchUpdate
         {
             MatchId = match.Id,
             CreatedBy = scoringEvent.UserName,
             UpdateType = UpdateType.MatchFinished,
-            Content = $"Match ended. Final score: {match.HomeTeamScore}-{match.AwayTeamScore} sets"
+            Content = $"Match ended. Final score: {match.HomeTeamScore}-{match.AwayTeamScore} sets (Points: {totalHomePoints}-{totalAwayPoints})"
         };
         await matchService.AddMatchUpdateAsync(update);
         string title = $"Match Finished #{match.MatchNumber}";
         if (await announcerService.TitleExistsAsync(title) == false)
         {
             // Get all sets for the match to include individual set scores
-            var sets = await matchService.GetMatchSetsAsync(scoringEvent.MatchId);
             var setScores = string.Join(", ", sets.Select(s => $"{s.HomeTeamScore}-{s.AwayTeamScore}"));
             
             var announcement = new Announcement

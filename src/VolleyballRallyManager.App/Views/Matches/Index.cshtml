@@ -32,70 +32,83 @@
             </div>
         </div>
         <div class="card-body">
-            <table class="table">
-                <thead>
+            <table class="table table-hover align-middle">
+                <thead class="table-dark">
                     <tr>
                         <th class="text-center">#</th>
+                        <th>Time & Court</th>
                         <th>Div</th>
-                        <th>Round</th>
+                        <th>Round & Group</th>
                         <th>Home Team</th>
-                        <th></th>
+                        <th class="text-center">Set Score</th>
                         <th>Away Team</th>
-                        <th>Score</th>
+                        <th class="text-center">Total Points</th>
                         <th>Status</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (Match item in Model)
                     {
+                        int homeTotalPoints = item.Sets?.Sum(s => s.HomeTeamScore) ?? 0;
+                        int awayTotalPoints = item.Sets?.Sum(s => s.AwayTeamScore) ?? 0;
+
                         <tr>
-                            <td>
-                                <a class="btn btn-link btn-sm" asp-action="Details"
-                                    asp-route-id="@item.Id">@item.MatchNumber</a>
+                            <td class="text-center">
+                                <a class="btn btn-link btn-sm fw-bold" asp-action="Details"
+                                    asp-route-id="@item.Id">#@item.MatchNumber</a>
                             </td>
                             <td>
-                                <a class="btn btn-link btn-sm" asp-route-DivisionId="@item.DivisionId">
-                                    @item.Division.Name
-                                </a>
+                                <small>@item.ScheduledTime.ToString(scheduledTimeFormat)</small><br />
+                                <span class="badge bg-secondary">@(string.IsNullOrEmpty(item.CourtLocation) ? "TBD" : item.CourtLocation)</span>
                             </td>
                             <td>
-                                <a class="btn btn-outline-primary btn-sm" asp-controller="Rounds" asp-action="Details"
-                                    asp-route-Id="@item.TournamentRoundId" title="Go to round details">
-                                    <i class="bi bi-bookshelf"></i>
-                                </a>
-                                <a class="btn btn-link btn-sm" asp-route-RoundId="@item.TournamentRoundId">
-                                    @item.Round?.Name
-                                </a>
-
-                                <a class="btn btn-link btn-sm" asp-route-DivisionId="@item.DivisionId"
-                                    asp-route-GroupName="@item.GroupName">
-                                    @item.GroupName
-                                </a>
-
+                                <span class="badge" style="background-color: @(item.Division?.ColorHex ?? "#007bff"); color: white;">
+                                    @(item.Division?.Name ?? "N/A")
+                                </span>
                             </td>
                             <td>
-                                <a class="btn btn-outline-secondary btn-sm" asp-route-TeamId="@item.HomeTeamId">
-                                    <i class="bi bi-filter"></i>
+                                @if (item.TournamentRoundId != Guid.Empty)
+                                {
+                                    <a class="btn btn-outline-primary btn-sm me-1" asp-controller="Rounds" asp-action="Details"
+                                        asp-route-id="@item.TournamentRoundId" title="Go to round details">
+                                        <i class="bi bi-diagram-2"></i>
+                                    </a>
+                                }
+                                <a class="text-decoration-none fw-semibold" asp-controller="Rounds" asp-action="Details" asp-route-id="@item.TournamentRoundId">
+                                    @(item.Round?.Name ?? "Round")
                                 </a>
-                                <a class="btn btn-outline-primary btn-sm" asp-controller="Teams" asp-action="Details"
-                                    asp-route-Id="@item.HomeTeamId" title="Go to team details">
-                                    <i class="bi bi-info"></i>
-                                </a>
-                                @Html.DisplayFor(modelItem => item.HomeTeam, "Team")
-
+                                @if (!string.IsNullOrEmpty(item.GroupName))
+                                {
+                                    <span class="badge bg-info ms-1">Group @item.GroupName</span>
+                                }
                             </td>
-                            <td class="text-nowrap">@item.HomeTeamScore - @item.AwayTeamScore</td>
                             <td>
-                                <a class="btn btn-outline-secondary btn-sm" asp-route-TeamId="@item.AwayTeamId">
-                                    <i class="bi bi-filter"></i>
+                                <a class="btn btn-outline-primary btn-sm me-1" asp-controller="Teams" asp-action="Details"
+                                    asp-route-id="@item.HomeTeamId" title="Go to team details">
+                                    <i class="bi bi-info-circle"></i>
                                 </a>
-                                <a class="btn btn-outline-primary btn-sm" asp-controller="Teams" asp-action="Details"
-                                    asp-route-Id="@item.AwayTeamId" title="Go to team details">
-                                    <i class="bi bi-info"></i>
-                                </a>
-                                @Html.DisplayFor(modelItem => item.AwayTeam, "Team")
+                                <strong>@(item.HomeTeam?.Name ?? "TBD")</strong>
                             </td>
-                            <td class="text-nowrap">@item.HomeTeamScore - @item.AwayTeamScore</td>
+                            <td class="text-center text-nowrap fw-bold fs-6">
+                                @item.HomeTeamScore - @item.AwayTeamScore
+                            </td>
+                            <td>
+                                <a class="btn btn-outline-primary btn-sm me-1" asp-controller="Teams" asp-action="Details"
+                                    asp-route-id="@item.AwayTeamId" title="Go to team details">
+                                    <i class="bi bi-info-circle"></i>
+                                </a>
+                                <strong>@(item.AwayTeam?.Name ?? "TBD")</strong>
+                            </td>
+                            <td class="text-center text-nowrap">
+                                @if (item.Sets != null && item.Sets.Any())
+                                {
+                                    <span class="badge bg-light text-dark border fs-6">@homeTotalPoints - @awayTotalPoints</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">-</span>
+                                }
+                            </td>
                             <td>
                                 @Html.DisplayFor(modelItem => item.MatchState, "MatchState")
                             </td>
