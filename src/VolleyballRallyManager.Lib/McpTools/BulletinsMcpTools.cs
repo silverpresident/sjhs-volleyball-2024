@@ -1,0 +1,145 @@
+using System.ComponentModel;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
+using ModelContextProtocol.Server;
+using VolleyballRallyManager.Lib.Models;
+using VolleyballRallyManager.Lib.Services;
+
+namespace VolleyballRallyManager.Lib.McpTools;
+
+/// <summary>
+/// MCP Tools for Managing Bulletins.
+/// </summary>
+public class BulletinsMcpTools
+{
+    private readonly IBulletinService _bulletinService;
+    private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly ILogger<BulletinsMcpTools> _logger;
+
+    public BulletinsMcpTools(
+        IBulletinService bulletinService,
+        IHttpContextAccessor httpContextAccessor,
+        ILogger<BulletinsMcpTools> logger)
+    {
+        _bulletinService = bulletinService;
+        _httpContextAccessor = httpContextAccessor;
+        _logger = logger;
+    }
+
+    private string GetCurrentUser()
+    {
+        var user = _httpContextAccessor.HttpContext?.User?.Identity?.Name;
+        return string.IsNullOrEmpty(user) ? "Anonymous" : user;
+    }
+
+    [McpServerTool]
+    [Description("Retrieves active announcements/bulletins.")]
+    public async Task<string> GetBulletinsAsync()
+    {
+        _logger.LogInformation("MCP Tool get_bulletins invoked by user {User}", GetCurrentUser());
+        var bulletins = await _bulletinService.GetAllBulletinsAsync(includeHidden: false);
+        var result = bulletins.Select(b => new
+        {
+            b.Id,
+            b.Content,
+            b.RenderedContent,
+            b.Priority,
+            b.IsVisible
+        });
+
+        return System.Text.Json.JsonSerializer.Serialize(result);
+    }
+
+    [McpServerTool]
+    [Description("Creates a new bulletin notice on behalf of the authenticated user.")]
+    public async Task<string> CreateBulletinAsync(
+        [Description("Markdown content of the bulletin.")] string content,
+        [Description("Priority level (Routine, Info, High, Urgent).")] string priority = "Info")
+    {
+        var currentUser = GetCurrentUser();
+        _logger.LogInformation("MCP Tool create_bulletin invoked by user {User}", currentUser);
+
+        if (!Enum.TryParse<BulletinPriority>(priority, true, out var prioEnum))
+        {
+            prioEnum = BulletinPriority.Info;
+        }
+
+        var bulletin = new Bulletin
+        {
+            Id = Guid.NewGuid(),
+            Content = content,
+            Priority = prioEnum,
+            IsVisible = true,
+            CreatedAt = DateTime.Now,
+            CreatedBy = currentUser
+        };
+
+        var created = await _bulletinService.CreateBulletinAsync(bulletin);
+        return System.Text.Json.JsonSerializer.Serialize(new
+        {
+            success = created != null,
+            bulletinId = created?.Id,
+            message = created != null ? "Bulletin created successfully." : "Failed to create bulletin."
+        });
+    }
+
+    [McpServerTool]
+    [Description("Updates an existing bulletin notice on behalf of the authenticated user.")]
+    public async Task<string> UpdateBulletinAsync(
+        [Description("Bulletin GUID to update.")] string bulletinId,
+        [Description("Updated Markdown content.")] string content,
+        [Description("Priority level (Routine, Info, High, Urgent).")] string priority = "Info",
+        [Description("Whether the bulletin is visible.")] bool isVisible = true)
+    {
+        var currentUser = GetCurrentUser();
+        _logger.LogInformation("MCP Tool update_bulletin invoked by user {User} for {BulletinId}", currentUser, bulletinId);
+
+        if (!Guid.TryParse(bulletinId, out var id))
+        {
+            return System.Text.Json.JsonSerializer.Serialize(new { error = "Invalid bulletin GUID format." });
+        }
+
+        var bulletin = await _bulletinService.GetBulletinByIdAsync(id);
+        if (bulletin == null)
+        {
+            return System.Text.Json.JsonSerializer.Serialize(new { error = "Bulletin not found." });
+        }
+
+        if (Enum.TryParse<BulletinPriority>(priority, true, out var prioEnum))
+        {
+            bulletin.Priority = prioEnum;
+        }
+
+        bulletin.Content = content;
+        bulletin.IsVisible = isVisible;
+        bulletin.UpdatedBy = currentUser;
+        bulletin.UpdatedAt = DateTime.Now;
+
+        var updated = await _bulletinService.UpdateBulletinAsync(bulletin);
+        return System.Text.Json.JsonSerializer.Serialize(new
+        {
+            success = updated != null,
+            message = updated != null ? "Bulletin updated successfully." : "Failed to update bulletin."
+        });
+    }
+
+    [McpServerTool]
+    [Description("Deletes a bulletin notice on behalf of the authenticated user.")]
+    public async Task<string> DeleteBulletinAsync(
+        [Description("Bulletin GUID to delete.")] string bulletinId)
+    {
+        _logger.LogInformation("MCP Tool delete_bulletin invoked by user {User} for {BulletinId}", GetCurrentUser(), bulletinId);
+
+        if (!Guid.TryParse(bulletinId, out var id))
+        {
+            return System.Text.Json.JsonSerializer.Serialize(new { error = "Invalid bulletin GUID format." });
+        }
+
+        var result = await _bulletinService.DeleteBulletinAsync(id);
+        return System.Text.Json.JsonSerializer.Serialize(new
+        {
+            success = result,
+            message = result ? "Bulletin deleted successfully." : "Failed to delete bulletin."
+        });
+    }
+}

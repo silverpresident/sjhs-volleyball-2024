@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using VolleyballRallyManager.Lib.Data;
+using VolleyballRallyManager.Lib.McpTools;
 using VolleyballRallyManager.Lib.Services;
 using VolleyballRallyManager.Lib.Workers;
 
@@ -38,6 +39,9 @@ public static class ServiceCollectionExtensions
                 connectionString,
                 b => b.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.FullName)));
 
+        // HttpContextAccessor for user identification in services & tools
+        services.AddHttpContextAccessor();
+
         // Services
         services.AddScoped<IMatchService, MatchService>();
         services.AddScoped<IBulletinService, BulletinService>();
@@ -52,6 +56,16 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IChatService, ChatService>();
         services.AddScoped<ISignalRNotificationService, SignalRNotificationService>();
         services.AddSingleton<GroupService>();
+
+        // MCP Server & Tools Setup
+        services.AddMcpServer()
+            .WithHttpTransport()
+            .WithTools<TeamsMcpTools>()
+            .WithTools<MatchesMcpTools>()
+            .WithTools<TournamentRoundsMcpTools>()
+            .WithTools<AnnouncementsMcpTools>()
+            .WithTools<BulletinsMcpTools>()
+            .WithTools<ChatMcpTools>();
 
         // Scoring Channel and Workers
         services.AddSingleton<ScoringChannel>();
