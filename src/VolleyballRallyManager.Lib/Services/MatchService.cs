@@ -582,7 +582,6 @@ public class MatchService : IMatchService
 
     public async Task<Match> UpdateMatchDetailsAsync(Guid matchId, DateTime? scheduledTime, string? courtLocation, string? refereeName, string? scorerName, string userId)
     {
-        int typeCount = 0;
         UpdateType updateType = UpdateType.Other;
         var match = await GetMatchAsync(matchId);
         if (match == null)
