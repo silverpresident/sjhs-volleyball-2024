@@ -225,6 +225,13 @@ await _signalRService.SendMatchUpdateAsync(matchId, "Score updated");
 - The theme colour of the project is green and gold.
 - Use DateTime.Now instead of DateTime.UtcNow
 
+## Memory File Rules
+- Maintain cross-project knowledge in root `MEMORY.md`.
+- Maintain project-specific knowledge in the project folder
+- Write knowledge to the most specific memory file possible.
+- Keep memory entries short, factual, and reusable.
+- Remove stale or duplicate memory entries.
+
 ## MCP Server & System Tools Directive
 
 This repository uses Model Context Protocol (MCP) tools for AI agents to interact with all system functions.
