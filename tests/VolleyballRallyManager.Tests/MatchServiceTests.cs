@@ -1,0 +1,145 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Moq;
+using VolleyballRallyManager.Lib.Data;
+using VolleyballRallyManager.Lib.Services;
+using VolleyballRallyManager.Lib.Workers;
+using Xunit;
+using MatchModel = VolleyballRallyManager.Lib.Models.Match;
+
+namespace VolleyballRallyManager.Tests;
+
+public class MatchServiceTests
+{
+    private ApplicationDbContext GetInMemoryDbContext()
+    {
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+            .Options;
+        return new ApplicationDbContext(options);
+    }
+
+    [Fact]
+    public async Task ResequenceByTimeAsync_OrdersMatchesChronologicallyAndRenumbers()
+    {
+        // Arrange
+        using var context = GetInMemoryDbContext();
+        var tournamentId = Guid.NewGuid();
+        var roundId = Guid.NewGuid();
+        var templateId = Guid.NewGuid();
+        var homeId = Guid.NewGuid();
+        var awayId = Guid.NewGuid();
+
+        var match1 = new MatchModel
+        {
+            Id = Guid.NewGuid(),
+            TournamentId = tournamentId,
+            TournamentRoundId = roundId,
+            RoundTemplateId = templateId,
+            HomeTeamId = homeId,
+            AwayTeamId = awayId,
+            GroupName = "A",
+            MatchNumber = 10,
+            ScheduledTime = DateTime.Now.AddHours(2),
+            CourtLocation = "Court 1",
+            CreatedBy = "test",
+            UpdatedBy = "test"
+        };
+        var match2 = new MatchModel
+        {
+            Id = Guid.NewGuid(),
+            TournamentId = tournamentId,
+            TournamentRoundId = roundId,
+            RoundTemplateId = templateId,
+            HomeTeamId = homeId,
+            AwayTeamId = awayId,
+            GroupName = "A",
+            MatchNumber = 5,
+            ScheduledTime = DateTime.Now.AddHours(1),
+            CourtLocation = "Court 1",
+            CreatedBy = "test",
+            UpdatedBy = "test"
+        };
+
+        context.Matches.AddRange(match1, match2);
+        await context.SaveChangesAsync();
+
+        var loggerChannelMock = new Mock<ILogger<TournamentChannel>>();
+        var channel = new TournamentChannel(loggerChannelMock.Object);
+        var loggerMock = new Mock<ILogger<MatchService>>();
+        var service = new MatchService(context, channel, loggerMock.Object);
+
+        // Act
+        await service.ResequenceByTimeAsync(tournamentId);
+
+        // Assert
+        var resequencedMatches = await context.Matches.OrderBy(m => m.MatchNumber).ToListAsync();
+        Assert.Equal(match2.Id, resequencedMatches[0].Id);
+        Assert.Equal(1, resequencedMatches[0].MatchNumber);
+        Assert.Equal(match1.Id, resequencedMatches[1].Id);
+        Assert.Equal(2, resequencedMatches[1].MatchNumber);
+    }
+
+    [Fact]
+    public async Task ResequenceMatchesAsync_UpdatesMatchNumbersByCustomOrder()
+    {
+        // Arrange
+        using var context = GetInMemoryDbContext();
+        var tournamentId = Guid.NewGuid();
+        var roundId = Guid.NewGuid();
+        var templateId = Guid.NewGuid();
+        var homeId = Guid.NewGuid();
+        var awayId = Guid.NewGuid();
+
+        var matchA = new MatchModel
+        {
+            Id = Guid.NewGuid(),
+            TournamentId = tournamentId,
+            TournamentRoundId = roundId,
+            RoundTemplateId = templateId,
+            HomeTeamId = homeId,
+            AwayTeamId = awayId,
+            GroupName = "A",
+            CourtLocation = "Court 1",
+            ScheduledTime = DateTime.Now,
+            MatchNumber = 1,
+            CreatedBy = "test",
+            UpdatedBy = "test"
+        };
+        var matchB = new MatchModel
+        {
+            Id = Guid.NewGuid(),
+            TournamentId = tournamentId,
+            TournamentRoundId = roundId,
+            RoundTemplateId = templateId,
+            HomeTeamId = homeId,
+            AwayTeamId = awayId,
+            GroupName = "A",
+            CourtLocation = "Court 1",
+            ScheduledTime = DateTime.Now,
+            MatchNumber = 2,
+            CreatedBy = "test",
+            UpdatedBy = "test"
+        };
+
+        context.Matches.AddRange(matchA, matchB);
+        await context.SaveChangesAsync();
+
+        var loggerChannelMock = new Mock<ILogger<TournamentChannel>>();
+        var channel = new TournamentChannel(loggerChannelMock.Object);
+        var loggerMock = new Mock<ILogger<MatchService>>();
+        var service = new MatchService(context, channel, loggerMock.Object);
+
+        // Act - reorder B then A
+        await service.ResequenceMatchesAsync(tournamentId, new List<Guid> { matchB.Id, matchA.Id });
+
+        // Assert
+        var updatedMatchA = await context.Matches.FindAsync(matchA.Id);
+        var updatedMatchB = await context.Matches.FindAsync(matchB.Id);
+
+        Assert.NotNull(updatedMatchA);
+        Assert.NotNull(updatedMatchB);
+        Assert.Equal(1, updatedMatchB.MatchNumber);
+        Assert.Equal(2, updatedMatchA.MatchNumber);
+    }
+}

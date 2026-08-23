@@ -184,6 +184,55 @@
         </div>
 
     </div>
+
+    <!-- Round Performance Summary Section -->
+    @{
+        var matchesByRound = matches.Where(m => m.Round != null).GroupBy(m => m.Round!.Name).ToList();
+    }
+    @if (matchesByRound.Any())
+    {
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header text-bg-custom">
+                <i class="bi bi-diagram-2 me-2"></i>Round Performance Summary
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Round</th>
+                                <th class="text-center">Matches</th>
+                                <th class="text-center">W - L - D</th>
+                                <th class="text-center">Sets (W-L)</th>
+                                <th class="text-center">Points Scored</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var roundGroup in matchesByRound)
+                            {
+                                var rMatches = roundGroup.Where(m => m.IsFinished).ToList();
+                                var rWins = rMatches.Count(m => (m.HomeTeamId == Model.Team.TeamId && m.HomeTeamScore > m.AwayTeamScore) || (m.AwayTeamId == Model.Team.TeamId && m.AwayTeamScore > m.HomeTeamScore));
+                                var rLosses = rMatches.Count(m => (m.HomeTeamId == Model.Team.TeamId && m.HomeTeamScore < m.AwayTeamScore) || (m.AwayTeamId == Model.Team.TeamId && m.AwayTeamScore < m.HomeTeamScore));
+                                var rDraws = rMatches.Count(m => m.HomeTeamScore == m.AwayTeamScore);
+                                int rSetsFor = rMatches.Sum(m => m.HomeTeamId == Model.Team.TeamId ? m.HomeTeamScore : m.AwayTeamScore);
+                                int rSetsAgainst = rMatches.Sum(m => m.HomeTeamId == Model.Team.TeamId ? m.AwayTeamScore : m.HomeTeamScore);
+                                int rPointsFor = rMatches.Sum(m => m.Sets?.Sum(s => m.HomeTeamId == Model.Team.TeamId ? s.HomeTeamScore : s.AwayTeamScore) ?? 0);
+
+                                <tr>
+                                    <td><strong>@roundGroup.Key</strong></td>
+                                    <td class="text-center">@roundGroup.Count()</td>
+                                    <td class="text-center fw-bold">@rWins - @rLosses - @rDraws</td>
+                                    <td class="text-center">@rSetsFor - @rSetsAgainst</td>
+                                    <td class="text-center"><strong>@rPointsFor</strong></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+
     <!-- Match Results Section -->
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-header text-bg-custom">

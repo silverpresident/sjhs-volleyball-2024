@@ -179,7 +179,14 @@
                                     @if (Model.ShowTeamGroup == true)
                                     {
                                         <td>
-                                            @Html.DisplayFor(modelItem => team.GroupName, "Group")
+                                            @if (!string.IsNullOrEmpty(team.GroupName))
+                                            {
+                                                <span class="badge bg-primary fs-6 fw-bold">Group @team.GroupName</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">-</span>
+                                            }
                                         </td>
                                     }
                                     <td>@team.MatchesPlayed</td>

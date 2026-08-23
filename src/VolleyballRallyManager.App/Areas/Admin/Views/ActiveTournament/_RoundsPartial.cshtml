@@ -34,6 +34,7 @@
                     <th>Teams</th>
                     <th>Matches Scheduled</th>
                     <th>Matches Completed</th>
+                    <th>Status</th>
                     <th>Progress</th>
                 </tr>
             </thead>
@@ -45,6 +46,24 @@
                         <td>@round.TeamCount</td>
                         <td>@round.TotalMatches</td>
                         <td>@round.CompletedMatches</td>
+                        <td>
+                            @if (round.IsFinished)
+                            {
+                                <span class="badge bg-success"><i class="bi bi-check-circle"></i> Finalized</span>
+                            }
+                            else if (round.HasMatchInProgress)
+                            {
+                                <span class="badge bg-primary text-white"><i class="bi bi-play-circle"></i> Match In Progress</span>
+                            }
+                            else if (round.IsLocked)
+                            {
+                                <span class="badge bg-warning text-dark"><i class="bi bi-lock"></i> Locked</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary"><i class="bi bi-hourglass"></i> Pending</span>
+                            }
+                        </td>
                         <td>
                             <div class="progress" style="height: 20px;">
                                 <div class="progress-bar bg-success" role="progressbar"

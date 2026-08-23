@@ -37,7 +37,16 @@
                     <div class="row mb-4">
                         <div class="col">
                             <h6>Round</h6>
-                            <p>@match.Round?.Name</p>
+                            <p>
+                                @match.Round?.Name
+                                @if (match.TournamentRoundId != Guid.Empty)
+                                {
+                                    <br />
+                                    <a asp-controller="TournamentRounds" asp-action="Details" asp-route-id="@match.TournamentRoundId" class="btn btn-sm btn-outline-info mt-1">
+                                        <i class="bi bi-diagram-2"></i> Round Details
+                                    </a>
+                                }
+                            </p>
                         </div>
                         <div class="col">
                             <h6>Court</h6>
@@ -55,7 +64,12 @@
                                 <div class="team-color mb-2"
                                     style="width: 30px; height: 30px; border-radius: 50%; background-color: @match.HomeTeam?.Color; margin: 0 auto;">
                                 </div>
-                                <h5>@match.HomeTeam?.Name</h5>
+                                <h5>
+                                    @match.HomeTeam?.Name
+                                    <a asp-controller="TournamentTeams" asp-action="Details" asp-route-id="@match.HomeTeamId" class="btn btn-sm btn-outline-primary ms-1" title="Team Details">
+                                        <i class="bi bi-info-circle"></i>
+                                    </a>
+                                </h5>
                                 <small class="text-muted">@match.HomeTeam?.School</small>
                                 <h2 class="mt-3">@match.HomeTeamScore</h2>
                                 <small class="text-muted">Sets Won</small>
@@ -69,7 +83,12 @@
                                 <div class="team-color mb-2"
                                     style="width: 30px; height: 30px; border-radius: 50%; background-color: @match.AwayTeam?.Color; margin: 0 auto;">
                                 </div>
-                                <h5>@match.AwayTeam?.Name</h5>
+                                <h5>
+                                    @match.AwayTeam?.Name
+                                    <a asp-controller="TournamentTeams" asp-action="Details" asp-route-id="@match.AwayTeamId" class="btn btn-sm btn-outline-primary ms-1" title="Team Details">
+                                        <i class="bi bi-info-circle"></i>
+                                    </a>
+                                </h5>
                                 <small class="text-muted">@match.AwayTeam?.School</small>
                                 <h2 class="mt-3">@match.AwayTeamScore</h2>
                                 <small class="text-muted">Sets Won</small>
@@ -111,8 +130,12 @@
         }
 
                 <div class="card mb-4">
-                    <div class="card-header bg-success text-white">
+                    <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
                         <h5 class="mb-0">Set History</h5>
+                        <form asp-action="AddSet" method="post" class="m-0">
+                            <input type="hidden" name="matchId" value="@match.Id" />
+                            <button type="submit" class="btn btn-sm btn-light"><i class="bi bi-plus-circle"></i> Add Set</button>
+                        </form>
                     </div>
                     <div class="card-body">
                         <table class="table table-striped">

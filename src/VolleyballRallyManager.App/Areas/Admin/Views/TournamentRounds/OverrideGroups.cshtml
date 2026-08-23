@@ -1,0 +1,50 @@
+@model VolleyballRallyManager.App.Areas.Admin.Models.OverrideGroupsViewModel
+
+@{
+    ViewData["Title"] = "Override Groups & Seeds";
+}
+
+<div class="container">
+    <h1><i class="bi bi-pencil-square"></i> Override Groups & Seed Numbers</h1>
+    <p class="text-muted">Manually adjust group names and seed assignments for teams in <strong>@Model.RoundName</strong>.</p>
+
+    <form asp-action="OverrideGroups" method="post">
+        <input type="hidden" asp-for="TournamentRoundId" />
+        <input type="hidden" asp-for="RoundName" />
+
+        <div class="table-responsive mb-3">
+            <table class="table table-bordered table-striped align-middle">
+                <thead class="table-primary">
+                    <tr>
+                        <th>Team Name</th>
+                        <th style="width: 150px;">Seed Number</th>
+                        <th style="width: 180px;">Group Name</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (int i = 0; i < Model.Teams.Count; i++)
+                    {
+                        <tr>
+                            <td>
+                                <input type="hidden" name="Teams[@i].TeamId" value="@Model.Teams[i].TeamId" />
+                                <input type="hidden" name="Teams[@i].TeamName" value="@Model.Teams[i].TeamName" />
+                                <strong>@Model.Teams[i].TeamName</strong>
+                            </td>
+                            <td>
+                                <input type="number" name="Teams[@i].SeedNumber" value="@Model.Teams[i].SeedNumber" class="form-control" min="1" />
+                            </td>
+                            <td>
+                                <input type="text" name="Teams[@i].GroupName" value="@Model.Teams[i].GroupName" class="form-control" placeholder="e.g. A, B, C" />
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check-circle"></i> Save Overrides</button>
+            <a asp-action="Details" asp-route-id="@Model.TournamentRoundId" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>

@@ -10,7 +10,15 @@
 
     <div class="row mb-3">
         <div class="col">
-            <a asp-action="Create" class="btn btn-secondary"><i class="bi bi-plus-circle"></i> Create New Match</a>
+            <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Create New Match</a>
+            <a asp-action="BatchEdit" asp-route-RoundId="@Context.Request.Query["RoundId"]" asp-route-divisionId="@Context.Request.Query["divisionId"]" class="btn btn-secondary"><i class="bi bi-pencil-square"></i> Batch Edit / Sequence</a>
+            <form asp-action="ResequenceByTime" method="post" class="d-inline">
+                <input type="hidden" name="RoundId" value="@Context.Request.Query["RoundId"]" />
+                <input type="hidden" name="divisionId" value="@Context.Request.Query["divisionId"]" />
+                <button type="submit" class="btn btn-outline-info" title="Renumber matches chronologically by scheduled time & court">
+                    <i class="bi bi-sort-numeric-down"></i> Resequence By Time
+                </button>
+            </form>
             <a asp-controller="ActiveTournament" asp-action="Index" class="btn btn-custom">
                 <i class="bi bi-award"></i>
                 Tournament Dashboard

@@ -328,14 +328,31 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
                 match.IsDisputed = model.IsDisputed;
                 match.IsLocked = model.IsLocked;
 
-                // Only update scores if there are no sets
-                if (!model.HasSets)
+                var sets = await _matchService.GetMatchSetsAsync(model.MatchId);
+                if (sets.Any())
+                {
+                    match.HomeTeamScore = sets.Count(s => s.HomeTeamScore > s.AwayTeamScore);
+                    match.AwayTeamScore = sets.Count(s => s.AwayTeamScore > s.HomeTeamScore);
+                }
+                else
                 {
                     match.HomeTeamScore = model.HomeTeamScore;
                     match.AwayTeamScore = model.AwayTeamScore;
                 }
 
                 await _matchService.UpdateMatchAsync(match);
+
+                int totalHomePoints = sets.Any() ? sets.Sum(s => s.HomeTeamScore) : match.HomeTeamScore;
+                int totalAwayPoints = sets.Any() ? sets.Sum(s => s.AwayTeamScore) : match.AwayTeamScore;
+
+                var update = new MatchUpdate
+                {
+                    MatchId = model.MatchId,
+                    CreatedBy = User.Identity?.Name ?? "admin",
+                    UpdateType = UpdateType.MatchFinished,
+                    Content = $"Match ended. Final score: {match.HomeTeamScore}-{match.AwayTeamScore} sets (Points: {totalHomePoints}-{totalAwayPoints})"
+                };
+                await _matchService.AddMatchUpdateAsync(update);
 
                 TempData["SuccessMessage"] = "Match finalized successfully.";
                 return RedirectToAction(nameof(Details), new { id = model.MatchId });
@@ -346,6 +363,24 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
                 ModelState.AddModelError("", $"Error finalizing match: {ex.Message}");
                 return View(model);
             }
+        }
+
+        // POST: Admin/Matches/AddSet
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AddSet(Guid matchId)
+        {
+            var match = await _matchService.GetMatchAsync(matchId);
+            if (match == null) return NotFound();
+
+            var sets = await _matchService.GetMatchSetsAsync(matchId);
+            int nextSet = sets.Any() ? sets.Max(s => s.SetNumber) + 1 : 1;
+            var userName = User.Identity?.Name ?? "admin";
+
+            await _matchService.GetOrCreateMatchSetAsync(matchId, nextSet, userName);
+
+            TempData["SuccessMessage"] = $"Set {nextSet} added.";
+            return RedirectToAction(nameof(Details), new { id = matchId });
         }
 
         // GET: Admin/Matches/EditSet/5?setNumber=1
@@ -402,23 +437,25 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
 
             try
             {
+                var userName = User.Identity?.Name ?? "admin";
+                await _matchService.UpdateSetScoreAsync(model.MatchId, model.SetNumber, model.HomeTeamScore, model.AwayTeamScore, userName);
+
                 var sets = await _matchService.GetMatchSetsAsync(model.MatchId);
                 var set = sets.FirstOrDefault(s => s.SetNumber == model.SetNumber);
-                
-                if (set == null)
+                if (set != null)
                 {
-                    return NotFound();
+                    set.IsFinished = model.IsFinished;
+                    set.IsLocked = model.IsLocked;
+                    await _context.SaveChangesAsync();
                 }
 
-                set.HomeTeamScore = model.HomeTeamScore;
-                set.AwayTeamScore = model.AwayTeamScore;
-                set.IsFinished = model.IsFinished;
-                set.IsLocked = model.IsLocked;
-                set.UpdatedBy = User.Identity?.Name ?? "admin";
-                set.UpdatedAt = DateTime.Now;
-
-                _context.Update(set);
-                await _context.SaveChangesAsync();
+                var match = await _matchService.GetMatchAsync(model.MatchId);
+                if (match != null && sets.Any())
+                {
+                    match.HomeTeamScore = sets.Count(s => s.HomeTeamScore > s.AwayTeamScore);
+                    match.AwayTeamScore = sets.Count(s => s.AwayTeamScore > s.HomeTeamScore);
+                    await _matchService.UpdateMatchAsync(match);
+                }
 
                 TempData["SuccessMessage"] = "Set updated successfully.";
                 return RedirectToAction(nameof(Details), new { id = model.MatchId });
@@ -465,7 +502,7 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
         // POST: Admin/Matches/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Id,RoundId,HomeTeamId,AwayTeamId,ScheduledTime,CourtLocation,RefereeName,ScorerName,GroupName")] Match match)
+        public async Task<IActionResult> Create([Bind("Id,RoundTemplateId,TournamentRoundId,HomeTeamId,AwayTeamId,ScheduledTime,CourtLocation,RefereeName,ScorerName,GroupName")] Match match)
         {
             if (ModelState.IsValid)
             {
@@ -481,6 +518,14 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
                     if (homeTeam != null)
                     {
                         match.DivisionId = homeTeam.DivisionId;
+                        if (match.TournamentRoundId == Guid.Empty && match.RoundTemplateId != Guid.Empty)
+                        {
+                            var tr = await _context.TournamentRounds.FirstOrDefaultAsync(r => r.RoundTemplateId == match.RoundTemplateId && r.TournamentId == tournament.Id && r.DivisionId == match.DivisionId);
+                            if (tr != null)
+                            {
+                                match.TournamentRoundId = tr.Id;
+                            }
+                        }
                     }
 
                     // Get next match number
@@ -504,7 +549,6 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
                 }
             }
             
-            var tournament2 = await _activeTournamentService.GetActiveTournamentAsync();
             var teams = await _activeTournamentService.GetAvailableTeamsAsync();
             var rounds = await _context.RoundTemplates.OrderBy(r => r.Sequence).ToListAsync();
             
@@ -513,6 +557,57 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
             ViewData["Rounds"] = new SelectList(rounds, "Id", "Name", match.RoundTemplateId);
             
             return View(match);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ResequenceByTime(Guid? RoundId, Guid? divisionId)
+        {
+            var tournament = await _activeTournamentService.GetActiveTournamentAsync();
+            if (tournament != null)
+            {
+                await _matchService.ResequenceByTimeAsync(tournament.Id, divisionId, RoundId);
+                TempData["SuccessMessage"] = "Matches resequenced successfully by time and court.";
+            }
+            return RedirectToAction(nameof(Index), new { RoundId = RoundId, divisionId = divisionId });
+        }
+
+        // GET: Admin/Matches/BatchEdit
+        public async Task<IActionResult> BatchEdit(Guid? RoundId, Guid? divisionId)
+        {
+            var activeTournament = await _activeTournamentService.GetActiveTournamentAsync();
+            var matchesEnumerable = await _activeTournamentService.GetMatchesAsync(divisionId, RoundId);
+            var matches = matchesEnumerable.OrderBy(m => m.MatchNumber).ToList();
+
+            ViewBag.RoundId = RoundId;
+            ViewBag.DivisionId = divisionId;
+            return View(matches);
+        }
+
+        // POST: Admin/Matches/BatchEdit
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> BatchEdit(List<MatchBatchEditItem> matches, Guid? RoundId, Guid? divisionId)
+        {
+            if (matches != null && matches.Any())
+            {
+                foreach (var item in matches)
+                {
+                    var dbMatch = await _context.Matches.FindAsync(item.Id);
+                    if (dbMatch != null)
+                    {
+                        dbMatch.MatchNumber = item.MatchNumber;
+                        dbMatch.ScheduledTime = item.ScheduledTime;
+                        dbMatch.CourtLocation = item.CourtLocation;
+                        dbMatch.GroupName = item.GroupName;
+                        dbMatch.UpdatedAt = DateTime.Now;
+                        dbMatch.UpdatedBy = User.Identity?.Name ?? "admin";
+                    }
+                }
+                await _context.SaveChangesAsync();
+                TempData["SuccessMessage"] = "Matches schedule and sequence updated successfully.";
+            }
+            return RedirectToAction(nameof(Index), new { RoundId = RoundId, divisionId = divisionId });
         }
 
         // GET: Admin/Matches/Edit/5
@@ -807,5 +902,14 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
         {
             return _context.Matches.Any(e => e.Id == id);
         }
+    }
+
+    public class MatchBatchEditItem
+    {
+        public Guid Id { get; set; }
+        public int MatchNumber { get; set; }
+        public DateTime ScheduledTime { get; set; }
+        public string CourtLocation { get; set; } = string.Empty;
+        public string GroupName { get; set; } = string.Empty;
     }
 }

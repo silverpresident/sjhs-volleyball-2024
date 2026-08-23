@@ -23,6 +23,7 @@ namespace VolleyballRallyManager.Lib.Models
         public bool IsPlayoff { get; set; }
         public bool IsFinished { get; set; }
         public bool IsLocked { get; set; }
+        public bool HasMatchInProgress { get; set; }
         public TeamSelectionStrategy AdvancingTeamSelectionStrategy { get; set; }
         public MatchGenerationStrategy MatchGenerationStrategy { get; set; }
         public int AdvancingTeamsCount { get; set; }

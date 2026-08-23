@@ -1,0 +1,61 @@
+@model List<VolleyballRallyManager.Lib.Models.Match>
+
+@{
+    ViewData["Title"] = "Batch Edit Schedule & Sequence";
+}
+
+<div class="container">
+    <h1>Batch Edit Schedule & Match Sequence</h1>
+    <p class="text-muted">Easily renumber matches, change match start times, court locations, and group names in bulk.</p>
+
+    <form asp-action="BatchEdit" method="post">
+        <input type="hidden" name="RoundId" value="@ViewBag.RoundId" />
+        <input type="hidden" name="divisionId" value="@ViewBag.DivisionId" />
+
+        <div class="table-responsive mb-3">
+            <table class="table table-bordered table-striped align-middle">
+                <thead class="table-dark">
+                    <tr>
+                        <th style="width: 80px;">Match #</th>
+                        <th>Division / Round</th>
+                        <th>Home vs Away</th>
+                        <th>Scheduled Time</th>
+                        <th>Court Location</th>
+                        <th>Group</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (int i = 0; i < Model.Count; i++)
+                    {
+                        <tr>
+                            <td>
+                                <input type="hidden" name="matches[@i].Id" value="@Model[i].Id" />
+                                <input type="number" name="matches[@i].MatchNumber" value="@Model[i].MatchNumber" class="form-control form-control-sm" />
+                            </td>
+                            <td>
+                                <small>@(Model[i].Division?.Name ?? "N/A") / @(Model[i].Round?.Name ?? "N/A")</small>
+                            </td>
+                            <td>
+                                <strong>@(Model[i].HomeTeam?.Name ?? "TBD")</strong> vs <strong>@(Model[i].AwayTeam?.Name ?? "TBD")</strong>
+                            </td>
+                            <td>
+                                <input type="datetime-local" name="matches[@i].ScheduledTime" value="@Model[i].ScheduledTime.ToString("yyyy-MM-ddTHH:mm")" class="form-control form-control-sm" />
+                            </td>
+                            <td>
+                                <input type="text" name="matches[@i].CourtLocation" value="@Model[i].CourtLocation" class="form-control form-control-sm" placeholder="e.g. Court 1" />
+                            </td>
+                            <td>
+                                <input type="text" name="matches[@i].GroupName" value="@Model[i].GroupName" class="form-control form-control-sm" placeholder="e.g. Group A" />
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Save Batch Updates</button>
+            <a asp-action="Index" asp-route-RoundId="@ViewBag.RoundId" asp-route-divisionId="@ViewBag.DivisionId" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>

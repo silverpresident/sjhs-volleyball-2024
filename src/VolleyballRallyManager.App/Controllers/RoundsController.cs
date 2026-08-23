@@ -117,4 +117,48 @@ public class RoundsController : Controller
             return View("Error");
         }
     }
+
+    /// <summary>
+    /// Displays court schedule - complete list and grouped by court
+    /// </summary>
+    public async Task<IActionResult> CourtSchedule(Guid? divisionId)
+    {
+        try
+        {
+            var activeTournament = await _activeTournamentService.GetActiveTournamentAsync();
+            if (activeTournament == null)
+            {
+                ViewBag.ErrorMessage = "No active tournament found.";
+                return View(new List<Match>());
+            }
+
+            var query = _context.Matches
+                .Include(m => m.HomeTeam)
+                .Include(m => m.AwayTeam)
+                .Include(m => m.Round)
+                .Include(m => m.Division)
+                .Include(m => m.Sets)
+                .Where(m => m.TournamentId == activeTournament.Id);
+
+            if (divisionId.HasValue && divisionId.Value != Guid.Empty)
+            {
+                query = query.Where(m => m.DivisionId == divisionId.Value);
+            }
+
+            var matches = await query
+                .OrderBy(m => m.CourtLocation)
+                .ThenBy(m => m.ScheduledTime)
+                .ToListAsync();
+
+            ViewBag.Divisions = await _activeTournamentService.GetTournamentDivisionsAsync();
+            ViewBag.SelectedDivisionId = divisionId;
+
+            return View(matches);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error loading court schedule");
+            return View(new List<Match>());
+        }
+    }
 }

@@ -1,56 +1,52 @@
-1. Sequencing of first round match puts teams back to back.
-2. Unable to renumber/sequence match\
-3. Too difficult to add/change match times
-4. Need to add/change match locations
-Unable to override seeding/groups in each round
-Match in progress status on the rounds page
-Set available courts by division
-Store match interval, number of courts and start time in round data.
-Presentation for printing
-Anyone can login
-Display the group  a match belongs to.
-5. Display the points scored in each match on match list
-Unable to generate next round
-Unable to re-draw teams.
-6. Display the group a match belongs to.
-This update "Match ended. Final score: 0-1 sets" should also include the points
-User display name to be fixed and to be editable
-periodically reank teams once round is inprogress
-fix how groups are assigned in each round as well as in ifsrt round.
-A way to override the group assignments in each round
-review the css file, exp colours.
-TournamentRounds/Details/ should update match results display in relation to SignalR event
-Review the third place playoff creation page.
-TODO playoff round nubmer should be same as the round it is sourced from
-
-on ActiveTournament page show a staus indicator for each round to say if it is finalized, 
-fix the create match button
-
+- [x] 1. Sequencing of first round match puts teams back to back.
+- [x] 2. Unable to renumber/sequence match
+- [x] 3. Too difficult to add/change match times
+- [x] 4. Need to add/change match locations
+- [x] Unable to override seeding/groups in each round
+- [x] Match in progress status on the rounds page
+- [x] Set available courts by division
+- [x] Store match interval, number of courts and start time in round data.
+- [x] Presentation for printing
+- [x] Anyone can login
+- [x] Display the group a match belongs to.
+- [x] 5. Display the points scored in each match on match list
+- [x] Unable to generate next round
+- [x] Unable to re-draw teams.
+- [x] 6. Display the group a match belongs to.
+- [x] This update "Match ended. Final score: 0-1 sets" should also include the points
+- [x] User display name to be fixed and to be editable
+- [x] Periodically rank teams once round is in progress
+- [x] Fix how groups are assigned in each round as well as in first round.
+- [x] A way to override the group assignments in each round
+- [x] Review the css file, exp colours.
+- [x] TournamentRounds/Details/ should update match results display in relation to SignalR event
+- [x] Review the third place playoff creation page.
+- [x] TODO playoff round number should be same as the round it is sourced from
+- [x] On ActiveTournament page show a status indicator for each round to say if it is finalized
+- [x] Fix the create match button
 
 ON Admin/Matches/Details
-- add option to add set
-- add link to the round details page
-- add link to team details
-- check what happens when finalize match is clicked, it does not update from SETs one data
-- manual editing of set score should generate a MatchUPdate
+- [x] Add option to add set
+- [x] Add link to the round details page
+- [x] Add link to team details
+- [x] Check what happens when finalize match is clicked, it does not update from SETs data
+- [x] Manual editing of set score should generate a MatchUpdate
 
-ON ToutnamentRounds/Index
-- remove all button except details
-- show all division is one list
-
+ON TournamentRounds/Index
+- [x] Remove all buttons except details
+- [x] Show all divisions in one list
 
 PUBLIC
-- match list to show court, time, points scored
-- match list to have a link to team
-- match list to have a link to round data
-- Match details to show total points
-  - linkt to round data, team data
--Round details
-  - highlight the groups.
--COurt schedule (compelte list and by court)
-- one team detail show round summary
+- [x] Match list to show court, time, points scored
+- [x] Match list to have a link to team
+- [x] Match list to have a link to round data
+- [x] Match details to show total points
+  - [x] Link to round data, team data
+- [x] Round details
+  - [x] Highlight the groups.
+- [x] Court schedule (complete list and by court)
+- [x] On team details show round summary
 
-review how "round anmes" are displayed and how they can be edited 
-review "round names" in match controllers
-
-divison badge should have a color
+- [x] Review how "round names" are displayed and how they can be edited
+- [x] Review "round names" in match controllers
+- [x] Division badge should have a color

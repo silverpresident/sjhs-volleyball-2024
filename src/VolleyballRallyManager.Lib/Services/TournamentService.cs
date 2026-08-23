@@ -348,6 +348,7 @@ namespace VolleyballRallyManager.Lib.Services
                     roundView.CompletedMatches = roundStat.CompletedMatches;
                 }
                 roundView.TeamCount = await _context.TournamentRoundTeams.CountAsync(trt => trt.TournamentRoundId == tr.Id);
+                roundView.HasMatchInProgress = await _context.Matches.AnyAsync(m => m.TournamentRoundId == tr.Id && m.ActualStartTime.HasValue && !m.IsFinished);
                 
                 await FixButtonState(roundView, tr);
 
@@ -431,6 +432,8 @@ namespace VolleyballRallyManager.Lib.Services
             // Get team count
             roundView.TeamCount = await _context.TournamentRoundTeams
                 .CountAsync(trt => trt.TournamentRoundId == tournamentRound.Id);
+
+            roundView.HasMatchInProgress = await _context.Matches.AnyAsync(m => m.TournamentRoundId == tournamentRound.Id && m.ActualStartTime.HasValue && !m.IsFinished);
 
             await FixButtonState(roundView, tournamentRound);
 
@@ -563,6 +566,7 @@ namespace VolleyballRallyManager.Lib.Services
                 }
 
                 roundView.TeamCount = await _context.TournamentRoundTeams.CountAsync(trt => trt.TournamentRoundId == tr.Id);
+                roundView.HasMatchInProgress = await _context.Matches.AnyAsync(m => m.TournamentRoundId == tr.Id && m.ActualStartTime.HasValue && !m.IsFinished);
               
                 await FixButtonState(roundView, tr);
 

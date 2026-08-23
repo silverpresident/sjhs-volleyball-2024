@@ -65,6 +65,7 @@
             <table class="table table-striped table-hover">
                 <thead class="table-dark">
                     <tr>
+                        <th>Division</th>
                         <th>Round</th>
                         <th>Teams</th>
                         <th>Matches</th>
@@ -78,6 +79,9 @@
                     @foreach (var round in Model.Rounds)
                     {
                         <tr>
+                            <td>
+                                <span class="badge bg-primary fs-6">@round.DivisionName</span>
+                            </td>
                             <td>
                                 <strong>@round.RoundName</strong>
                                 <br />
@@ -126,13 +130,17 @@
                                 {
                                     <span class="badge bg-success"><i class="bi bi-check-circle"></i> Finished</span>
                                 }
+                                else if (round.HasMatchInProgress)
+                                {
+                                    <span class="badge bg-primary text-white"><i class="bi bi-play-circle"></i> In Progress</span>
+                                }
                                 else if (round.IsLocked)
                                 {
                                     <span class="badge bg-warning"><i class="bi bi-lock"></i> Locked</span>
                                 }
                                 else
                                 {
-                                    <span class="badge bg-secondary"><i class="bi bi-hourglass"></i> In Progress</span>
+                                    <span class="badge bg-secondary"><i class="bi bi-hourglass"></i> Pending</span>
                                 }
                             </td>
                             <td>
@@ -143,60 +151,10 @@
                                 </small>
                             </td>
                             <td>
-                                <div class="btn-group-vertical btn-group-sm" role="group">
-                                    <!-- Details Button: Always visible -->
-                                    <a asp-action="Details" asp-route-id="@round.TournamentRoundId" class="btn btn-info">
-                                        <i class="bi bi-eye"></i> Details
-                                    </a>
-
-                                    <!-- Select Teams Button -->
-                                    @if (round.CanSelectTeams)
-                                    {
-                                        <form asp-action="SelectTeams" asp-route-id="@round.TournamentRoundId" method="post" class="d-inline">
-                                            @Html.AntiForgeryToken()
-                                            <button type="submit" class="btn btn-custom w-100"
-                                                    onclick="return confirm('Select teams for this round?');">
-                                                <i class="bi bi-people"></i> Select Teams
-                                            </button>
-                                        </form>
-                                    }
-
-                                    <!-- Generate Matches Button -->
-                                    @if (round.CanGenerateMatches)
-                                    {
-                                        <a asp-action="GenerateMatches" asp-route-id="@round.TournamentRoundId" class="btn btn-warning">
-                                            <i class="bi bi-calendar-plus"></i> Generate Matches
-                                        </a>
-                                    }
-
-                                    <!-- Finalize Round Button -->
-                                    @if (round.CanFinalize)
-                                    {
-                                        <form asp-action="FinalizeRound" asp-route-id="@round.TournamentRoundId" method="post" class="d-inline">
-                                            @Html.AntiForgeryToken()
-                                            <button type="submit" class="btn btn-success w-100"
-                                                    onclick="return confirm('Finalize this round? This will calculate rankings and lock the round.');">
-                                                <i class="bi bi-check-circle"></i> Finalize Round
-                                            </button>
-                                        </form>
-                                    }
-
-                                    <!-- Create Next Round Button (Quick) -->
-                                    @if (round.CanGenerateNextRound)
-                                    {
-                                        <a asp-action="CreateNextRound" asp-route-id="@round.TournamentRoundId" class="btn btn-success" title="Quick create with defaults">
-                                            <i class="bi bi-plus-circle"></i> Create Next Round
-                                        </a>
-                                    }
-
-                                    <!-- Generate Next Round Button (Full Configuration) -->
-                                    @if (round.CanGenerateNextRound)
-                                    {
-                                        <a asp-action="GenerateNextRound" asp-route-id="@round.TournamentRoundId" class="btn btn-outline-success" title="Configure all settings">
-                                            <i class="bi bi-gear"></i> Generate
-                                        </a>
-                                    }
-                                </div>
+                                <!-- Only Details button -->
+                                <a asp-action="Details" asp-route-id="@round.TournamentRoundId" class="btn btn-info btn-sm">
+                                    <i class="bi bi-eye"></i> Details
+                                </a>
                             </td>
                         </tr>
                     }

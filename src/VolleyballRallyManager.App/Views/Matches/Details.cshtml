@@ -71,6 +71,11 @@
                         @Model.HomeTeamScore - @Model.AwayTeamScore
                     </div>
                     <small class="text-muted">Sets Won</small>
+                    @if (matchSets.Any())
+                    {
+                        <br />
+                        <span class="badge bg-light text-dark border fs-6 mt-1">Total Points: @(matchSets.Sum(s => s.HomeTeamScore)) - @(matchSets.Sum(s => s.AwayTeamScore))</span>
+                    }
                 </div>
             </div>
         </div>

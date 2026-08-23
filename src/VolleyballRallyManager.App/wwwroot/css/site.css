@@ -269,3 +269,48 @@ body {
     background-color: #2d5016 !important;
     color: #ffd700;
 }
+
+/* Print styles for match schedule and round presentation */
+@media print {
+    body {
+        margin: 0;
+        padding: 0;
+        background-color: #fff !important;
+        color: #000 !important;
+        font-size: 12pt;
+    }
+
+    .navbar, .footer, .btn, .btn-group, form, .alert, .no-print {
+        display: none !important;
+    }
+
+    .container, .container-fluid {
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .card {
+        box-shadow: none !important;
+        border: 1px solid #ddd !important;
+        break-inside: avoid;
+    }
+
+    .table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+    }
+
+    .table th, .table td {
+        border: 1px solid #333 !important;
+        padding: 6px !important;
+        color: #000 !important;
+    }
+
+    .badge {
+        border: 1px solid #000 !important;
+        color: #000 !important;
+        background-color: transparent !important;
+    }
+}

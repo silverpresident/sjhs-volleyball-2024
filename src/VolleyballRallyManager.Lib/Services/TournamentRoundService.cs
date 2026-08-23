@@ -171,7 +171,7 @@ public class TournamentRoundService : ITournamentRoundService
             {
                 throw new InvalidOperationException("Previous round must be finished before creating next round");
             }
-            var roundNumber = previousRound.RoundNumber + 1;
+            var roundNumber = isPlayoff ? previousRound.RoundNumber : previousRound.RoundNumber + 1;
             if (isPlayoff == false)
             {
                 if (_context.TournamentRounds.Any(tr => tr.TournamentId == tournamentId && tr.DivisionId == divisionId && tr.RoundNumber == roundNumber && tr.IsPlayoff == false))
@@ -616,6 +616,59 @@ public class TournamentRoundService : ITournamentRoundService
         // Group teams by their GroupName
         var groupedTeams = orderedTeams.GroupBy(t => string.IsNullOrEmpty(t.GroupName) ? "NoGroup" : t.GroupName).ToList();
 
+        // For each group, construct round-robin rounds using the circle algorithm to prevent back-to-back matches
+        var groupRoundsMap = new Dictionary<string, List<List<(TournamentRoundTeam Home, TournamentRoundTeam Away)>>>();
+        int maxRoundsInAnyGroup = 0;
+
+        foreach (var group in groupedTeams)
+        {
+            var groupTeamsList = group.Select(t => (TournamentRoundTeam?)t).ToList();
+            if (groupTeamsList.Count % 2 != 0)
+            {
+                groupTeamsList.Add(null); // dummy bye team
+            }
+
+            int n = groupTeamsList.Count;
+            int numRounds = n - 1;
+            var groupRounds = new List<List<(TournamentRoundTeam Home, TournamentRoundTeam Away)>>();
+
+            for (int r = 0; r < numRounds; r++)
+            {
+                var roundPairs = new List<(TournamentRoundTeam Home, TournamentRoundTeam Away)>();
+                for (int i = 0; i < n / 2; i++)
+                {
+                    var t1 = groupTeamsList[i];
+                    var t2 = groupTeamsList[n - 1 - i];
+                    if (t1 != null && t2 != null)
+                    {
+                        if (r % 2 == 1)
+                        {
+                            roundPairs.Add((t2, t1));
+                        }
+                        else
+                        {
+                            roundPairs.Add((t1, t2));
+                        }
+                    }
+                }
+                groupRounds.Add(roundPairs);
+
+                // Rotate groupTeamsList keeping index 0 fixed
+                var last = groupTeamsList[n - 1];
+                for (int k = n - 1; k > 1; k--)
+                {
+                    groupTeamsList[k] = groupTeamsList[k - 1];
+                }
+                groupTeamsList[1] = last;
+            }
+
+            groupRoundsMap[group.Key] = groupRounds;
+            if (groupRounds.Count > maxRoundsInAnyGroup)
+            {
+                maxRoundsInAnyGroup = groupRounds.Count;
+            }
+        }
+
         // Track next available time for each court
         var courtSchedule = new Dictionary<int, DateTime>();
         for (int i = 0; i < numberOfCourts; i++)
@@ -623,28 +676,27 @@ public class TournamentRoundService : ITournamentRoundService
             courtSchedule[startingCourtNumber + i] = startTime;
         }
 
-        // Assign each group to a court (round-robin if more groups than courts)
-        var groupToCourtMap = new Dictionary<string, int>();
-        int courtIndex = 0;
-        foreach (var group in groupedTeams)
+        // Schedule matches round-by-round across groups
+        int currentCourtIndex = 0;
+        for (int r = 0; r < maxRoundsInAnyGroup; r++)
         {
-            int assignedCourt = startingCourtNumber + (courtIndex % numberOfCourts);
-            groupToCourtMap[group.Key] = assignedCourt;
-            courtIndex++;
-        }
+            DateTime roundStartTime = courtSchedule.Values.Max();
 
-        // Generate matches for each group
-        foreach (var group in groupedTeams)
-        {
-            var groupTeams = group.ToList();
-            int assignedCourt = groupToCourtMap[group.Key];
-            string groupName = group.Key == "NoGroup" ? string.Empty : group.Key;
-
-            // Generate round-robin matches within the group
-            for (int i = 0; i < groupTeams.Count; i++)
+            foreach (var group in groupedTeams)
             {
-                for (int j = i + 1; j < groupTeams.Count; j++)
+                if (!groupRoundsMap.TryGetValue(group.Key, out var rounds) || r >= rounds.Count)
                 {
+                    continue;
+                }
+
+                string groupName = group.Key == "NoGroup" ? string.Empty : group.Key;
+                var roundPairs = rounds[r];
+
+                foreach (var pair in roundPairs)
+                {
+                    int assignedCourt = startingCourtNumber + (currentCourtIndex % numberOfCourts);
+                    currentCourtIndex++;
+
                     var match = new Match
                     {
                         TournamentId = tournamentRound.TournamentId,
@@ -652,9 +704,9 @@ public class TournamentRoundService : ITournamentRoundService
                         TournamentRoundId = tournamentRound.Id,
                         RoundTemplateId = tournamentRound.RoundTemplateId,
                         MatchNumber = matchNumber++,
-                        HomeTeamId = groupTeams[i].TeamId,
-                        AwayTeamId = groupTeams[j].TeamId,
-                        ScheduledTime = courtSchedule[assignedCourt],
+                        HomeTeamId = pair.Home.TeamId,
+                        AwayTeamId = pair.Away.TeamId,
+                        ScheduledTime = roundStartTime,
                         CourtLocation = $"Court {assignedCourt}",
                         GroupName = groupName,
                         CreatedAt = DateTime.Now,
@@ -663,14 +715,16 @@ public class TournamentRoundService : ITournamentRoundService
                     };
 
                     matches.Add(match);
-
-                    // Advance time for this court
-                    courtSchedule[assignedCourt] = courtSchedule[assignedCourt].AddMinutes(matchTimeInterval);
                 }
+            }
+
+            for (int i = 0; i < numberOfCourts; i++)
+            {
+                courtSchedule[startingCourtNumber + i] = roundStartTime.AddMinutes(matchTimeInterval);
             }
         }
 
-        _logger.LogInformation("Generated {MatchCount} round-robin matches across {CourtCount} courts",
+        _logger.LogInformation("Generated {MatchCount} non-back-to-back round-robin matches across {CourtCount} courts",
             matches.Count, numberOfCourts);
 
         return matches;

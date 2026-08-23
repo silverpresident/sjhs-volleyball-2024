@@ -16,18 +16,15 @@ namespace VolleyballRallyManager.Lib.Configuration
             var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             var config = scope.ServiceProvider.GetRequiredService<IConfiguration>();
 
-            // Ensure database is created
+            // Apply migrations on startup
             try
             {
-            await dbContext.Database.EnsureCreatedAsync();
-
-            // Apply migrations
-            await dbContext.Database.MigrateAsync();
- }
+                await dbContext.Database.MigrateAsync();
+            }
             catch (Exception ex)
             {
-                var logger = scope.ServiceProvider.GetRequiredService<ILogger>();
-                logger.LogError(ex, "An error occurred while seeding the database.");
+                var logger = scope.ServiceProvider.GetRequiredService<ILogger<ApplicationDbContext>>();
+                logger.LogError(ex, "An error occurred while applying EF Core migrations.");
             }
             // Seed initial data if needed
             try
@@ -157,8 +154,8 @@ namespace VolleyballRallyManager.Lib.Configuration
             // Add sample divisions
             var defaultDivisions = new[]
             {
-                new Division {Name = "BOYS"},
-                new Division {Name = "GIRLS"}
+                new Division {Name = "BOYS", ColorHex = "#007bff"},
+                new Division {Name = "GIRLS", ColorHex = "#e83e8c"}
             };
             foreach (var division in defaultDivisions)
             {
