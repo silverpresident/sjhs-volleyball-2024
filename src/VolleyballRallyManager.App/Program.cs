@@ -1,3 +1,6 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VolleyballRallyManager.Lib.Configuration;
 using VolleyballRallyManager.Lib.Data;
@@ -9,7 +12,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages();
 
-// Add Volleyball Rally Manager services
+// Add Volleyball Rally Manager services (includes MCP Server & system tools)
 builder.Services.AddVolleyballRallyServices(builder.Configuration);
 
 // Add SignalR with custom configuration
@@ -18,7 +21,7 @@ builder.Services.AddVolleyballSignalR();
 // Add Logging
 builder.Services.AddLogging();
 
-// Add Identity
+// Add Identity and OAuth JwtBearer authentication
 builder.Services.AddVolleyBallRallyAuthentication(builder.Configuration);
 
 
@@ -50,6 +53,14 @@ app.UseCors("BlazorPolicy");
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Map MCP Server endpoint - requires authentication via Cookie or OAuth JwtBearer
+app.MapMcp("/mcp")
+   .RequireAuthorization(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
+       .AddAuthenticationSchemes(IdentityConstants.ApplicationScheme, JwtBearerDefaults.AuthenticationScheme)
+       .RequireAuthenticatedUser()
+       .Build());
+
 /*
 app.MapAreaControllerRoute(
     name: "admin",

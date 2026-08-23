@@ -1,11 +1,14 @@
+using System.Text;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.Google;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.IdentityModel.Tokens;
 using VolleyballRallyManager.Lib.Configuration;
 using VolleyballRallyManager.Lib.Data;
 
@@ -59,7 +62,6 @@ namespace VolleyballRallyManager.Lib.Extensions
             .AddDefaultTokenProviders();
 
             // Register custom claims principal factory to load roles into claims
-            // This ensures user roles are available during authentication for all login methods
             services.AddScoped<IUserClaimsPrincipalFactory<IdentityUser>,
                 CustomUserClaimsPrincipalFactory>();
  
@@ -76,7 +78,24 @@ namespace VolleyballRallyManager.Lib.Extensions
                 options.Cookie.SameSite = Microsoft.AspNetCore.Http.SameSiteMode.Lax;
             });
 
+            var jwtSecret = configuration["Jwt:SecretKey"] ?? "SuperSecretKeyForStJagoVolleyballRallyManager2025_MCP_OAuth2TokenKey!";
+            var jwtIssuer = configuration["Jwt:Issuer"] ?? "VolleyballRallyManager";
+            var jwtAudience = configuration["Jwt:Audience"] ?? "VolleyballRallyManagerClients";
+
             services.AddAuthentication()
+            .AddJwtBearer(options =>
+            {
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidateAudience = true,
+                    ValidateLifetime = true,
+                    ValidateIssuerSigningKey = true,
+                    ValidIssuer = jwtIssuer,
+                    ValidAudience = jwtAudience,
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret))
+                };
+            })
             .AddGoogle(options =>
             {
                 var googleAuth = configuration.GetSection("Authentication:Google");
@@ -107,7 +126,6 @@ namespace VolleyballRallyManager.Lib.Extensions
                         var user = await userManager.FindByEmailAsync(email);
                         if (user == null)
                         {
-                            // User will be created in ExternalLoginCallback, skip role assignment here
                             return;
                         }
 
@@ -116,8 +134,6 @@ namespace VolleyballRallyManager.Lib.Extensions
                         var judgeEmails = configuration.GetSection("VolleyBallRallyManager:DefaultJudgeEmails").Get<string[]>();
                         var scorekeeperEmails = configuration.GetSection("VolleyBallRallyManager:DefaultScorekeeperEmails").Get<string[]>();
 
-                        // Assign roles to database (not just claims)
-                        // These will be loaded into claims by CustomUserClaimsPrincipalFactory
                         if (adminEmails?.Contains(email, StringComparer.InvariantCultureIgnoreCase) == true)
                         {
                             if (!await userManager.IsInRoleAsync(user, "Administrator"))
@@ -157,12 +173,7 @@ namespace VolleyballRallyManager.Lib.Extensions
                         logger.LogError(ex, "Error assigning roles during Google OAuth for user {Email}", email);
                     }
                 };
-            })/*
-                .AddMicrosoftAccount(options =>
-                {
-                    options.ClientId = builder.Configuration["Authentication:Microsoft:ClientId"] ?? "";
-                    options.ClientSecret = builder.Configuration["Authentication:Microsoft:ClientSecret"] ?? "";
-                });*/;
+            });
 
             // Configure authorization
             services.AddVolleyballRallyAuthorization();
