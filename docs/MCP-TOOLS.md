@@ -8,6 +8,7 @@ Tool results introduced through `McpJson` use `{ "success": true, "data": ... }`
 
 - Teams: list, get, create, update, delete, and generate sample teams.
 - Divisions: list, get, create, update, delete (only when unused), and associate to tournaments.
+- Active tournament: summary/counts, available teams/divisions, filtered and recent matches, next match time, team assignment updates.
 - Round templates: list, get, create, and update.
 - Tournaments: list, get active/details, create, update, activate, inspect divisions and teams, add/remove divisions and teams, view division teams/leaderboard and round details, and recalculate team statistics.
 - Tournament rounds: list/details/contents, create first and next rounds, assign/select/manual-set teams, check readiness, generate matches, inspect qualifying/playoff candidates, finalize/unfinalize, and delete all rounds for a tournament.

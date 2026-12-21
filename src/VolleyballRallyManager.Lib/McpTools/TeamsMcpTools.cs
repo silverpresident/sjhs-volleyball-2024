@@ -13,12 +13,12 @@ namespace VolleyballRallyManager.Lib.McpTools;
 public class TeamsMcpTools : McpToolBase
 {
     private readonly ITeamService _teamService;
-    private readonly ITeamGenerationService _teamGenerationService;
+    private readonly ITeamGenerationService? _teamGenerationService;
     private readonly ILogger<TeamsMcpTools> _logger;
 
     public TeamsMcpTools(
         ITeamService teamService,
-        ITeamGenerationService teamGenerationService,
+        ITeamGenerationService? teamGenerationService,
         IHttpContextAccessor httpContextAccessor,
         ILogger<TeamsMcpTools> logger) : base(httpContextAccessor)
     {
@@ -26,6 +26,10 @@ public class TeamsMcpTools : McpToolBase
         _teamGenerationService = teamGenerationService;
         _logger = logger;
     }
+
+    /// <summary>Compatibility constructor for callers that only need team CRUD tools.</summary>
+    public TeamsMcpTools(ITeamService teamService, IHttpContextAccessor httpContextAccessor, ILogger<TeamsMcpTools> logger)
+        : this(teamService, null, httpContextAccessor, logger) { }
 
 
     [McpServerTool]
@@ -169,6 +173,7 @@ public class TeamsMcpTools : McpToolBase
     {
         RequireRole("Administrator");
         if (count is < 1 or > 100) return McpJson.Error("count must be between 1 and 100.");
+        if (_teamGenerationService == null) return McpJson.Error("Sample team generation is unavailable.");
         var teams = await _teamGenerationService.GenerateRandomTeamsAsync(count);
         return McpJson.Success(teams.Select(t => new { t.Id, t.Name, t.School }));
     }

@@ -232,4 +232,22 @@ public class ChatMcpTools : McpToolBase
         if (!Guid.TryParse(roomId, out var id)) return McpJson.Error("roomId must be a GUID.");
         return McpJson.Success(await _chatService.GetRoomMemberIdsAsync(id));
     }
+
+    [McpServerTool, Description("Gets the current user's membership settings for an accessible room.")]
+    public async Task<string> GetMyChatMembershipAsync(string roomId)
+    {
+        RequireAuthenticated();
+        if (!Guid.TryParse(roomId, out var id)) return McpJson.Error("roomId must be a GUID.");
+        if (!await _chatService.CanUserAccessRoomAsync(id, CurrentUserId, CurrentPrincipal.Claims.Where(c => c.Type == System.Security.Claims.ClaimTypes.Role).Select(c => c.Value))) return McpJson.Error("You do not have access to this chat room.");
+        var membership = await _chatService.GetMembershipAsync(id, CurrentUserId);
+        return membership == null ? McpJson.Error("Membership not found.") : McpJson.Success(new { membership.ChatRoomId, membership.UserId, membership.IsRoomAdmin, membership.IsMuted, membership.JoinedAt, membership.LastReadAt });
+    }
+
+    [McpServerTool, Description("Checks whether a specified user is a member of a room. Administrator access is required.")]
+    public async Task<string> IsChatRoomMemberAsync(string roomId, string userId)
+    {
+        RequireRole("Administrator");
+        if (!Guid.TryParse(roomId, out var id)) return McpJson.Error("roomId must be a GUID.");
+        return McpJson.Success(new { roomId = id, userId, isMember = await _chatService.IsUserInRoomAsync(id, userId) });
+    }
 }
