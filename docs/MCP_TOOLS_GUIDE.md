@@ -1,190 +1,55 @@
-# Model Context Protocol (MCP) Tools Guide
+# Model Context Protocol tools guide
 
-This guide describes all Model Context Protocol (MCP) server endpoints and system tools provided by ST JAGO Volleyball Rally Manager.
+The Volleyball Rally Manager exposes its MCP server at `/mcp`. The full domain inventory is in [MCP-TOOLS.md](MCP-TOOLS.md); this guide describes the transport, identity, and operational behavior shared by all tool groups.
 
-MCP Server Endpoint: `/mcp`
-Authentication: OAuth 2.1 authorization code with PKCE (JWT Bearer token via `Authorization: Bearer <token>`). MCP clients can discover the authorization server and register automatically through the OAuth metadata endpoints.
+## Authentication
 
----
-
-## Authentication & Token Acquisition
-
-### OAuth discovery
+MCP requests require an authenticated Identity cookie or OAuth bearer token. Public clients use OAuth authorization code with PKCE (S256):
 
 - Protected resource metadata: `/.well-known/oauth-protected-resource`
 - Authorization server metadata: `/.well-known/oauth-authorization-server`
 - Dynamic client registration: `POST /oauth/register`
-- Authorization: `/oauth/authorize` (uses the existing Identity login)
-- Token exchange: `POST /oauth/token` (authorization code + PKCE S256)
+- Authorization: `/oauth/authorize`
+- Token exchange: `POST /oauth/token`
 
-MCP clients should use their built-in OAuth flow. The former password grant is removed; MCP clients must not collect or send the user's site password directly.
+Client registrations and hashed, short-lived authorization codes are stored in SQL Server (`OAuthClients` and `OAuthAuthorizationCodes`). The former password grant is not supported. Clients must use the browser based authorization flow.
 
-Client registrations and hashed, short-lived authorization codes are stored in SQL Server (`OAuthClients` and `OAuthAuthorizationCodes`). The app applies pending EF Core migrations during startup before database seeding; startup fails if a migration cannot be applied.
+Tool calls require an authenticated HTTP context and a stable Identity user ID. Administrative and operational mutations check the caller's roles. Chat room and message access is checked using the authenticated user's ID and role claims. A request without the expected identity or role is rejected by the tool or MCP endpoint.
 
----
+## Tool groups
 
-## System Tools Directory
+Tool classes live in `src/VolleyballRallyManager.Lib/McpTools/` and are registered in `ServiceCollectionExtensions`.
 
-Tool classes are organized by domain under `src/VolleyballRallyManager.Lib/McpTools/`.
+- **Teams** (`TeamsMcpTools`): team listing, lookup, CRUD, and administrator-only sample generation.
+- **Divisions** (`DivisionsMcpTools`): division listing, lookup, CRUD, and protection against deleting divisions still used by tournaments, teams, or rounds. CRUD uses `IDivisionService`.
+- **Active tournament** (`ActiveTournamentMcpTools`): active tournament summary and counts, available teams/divisions, filtered and recent matches, next match time, and team/division assignments.
+- **Tournaments** (`TournamentsMcpTools`): tournament CRUD and activation; tournament divisions, teams and matches; leaderboard and detailed views; and team statistic recalculation.
+- **Round templates** (`RoundTemplatesMcpTools`): list, lookup, create, and update templates.
+- **Tournament rounds** (`TournamentRoundsMcpTools`): round creation, team assignment and selection, match generation, readiness and qualification queries, contents, finalization, unfinalization, and tournament round cleanup.
+- **Matches** (`MatchesMcpTools`): match CRUD and state queries; scoring, schedule, court and official updates; match events and availability; set score and lifecycle operations; resequencing; and administrator-only tournament match cleanup.
+- **Announcements** (`AnnouncementsMcpTools`): queue and history reads; create, update, call, hide/restore, defer, reannounce and delete; tag search and duplicate-title checks.
+- **Bulletins** (`BulletinsMcpTools`): list, recent and individual reads; create, update, visibility changes, and delete.
+- **Chat** (`ChatMcpTools`): room and message reads, public and personal room lists, direct rooms, room and membership administration, pagination, sending, mute, read state, and unread counts.
+- **User management** (`UserManagementMcpTools`): administrator-only user listing/search, create/update, role and claim management, and account enable/disable.
 
----
+## Response format and input rules
 
-### 1. Teams Tools (`TeamsMcpTools`)
+Tools return JSON text in a consistent envelope:
 
-#### `get_teams`
-- **Description**: Retrieves all teams registered in the tournament system.
-- **Parameters**: None
-- **User Context**: Logs calling user.
+```json
+{ "success": true, "data": {} }
+```
 
-#### `get_team_by_id`
-- **Description**: Retrieves details for a specific team by ID.
-- **Parameters**:
-  - `teamId` (string, required): Team GUID.
+Errors use:
 
-#### `create_team`
-- **Description**: Creates a new team.
-- **Parameters**:
-  - `name` (string, required): Team name.
-  - `school` (string, required): School or organization name.
-  - `color` (string, optional, default "Green/Gold"): Team color.
-  - `logoUrl` (string, optional): Logo URL.
-- **User Context**: Sets `CreatedBy` to the authenticated user.
+```json
+{ "success": false, "error": "Description" }
+```
 
-#### `update_team`
-- **Description**: Updates team details.
-- **Parameters**:
-  - `teamId` (string, required): Team GUID.
-  - `name` (string, required): Updated name.
-  - `school` (string, required): Updated school name.
-  - `color` (string, required): Updated color.
-- **User Context**: Sets `UpdatedBy` to the authenticated user.
+The `data` shape depends on the operation and is documented in tool descriptions. Tools validate GUIDs and enum values instead of silently substituting defaults. Message and list counts are capped by each tool. Operations that delete a tournament's matches or rounds require the Administrator role.
 
-#### `delete_team`
-- **Description**: Deletes a team.
-- **Parameters**:
-  - `teamId` (string, required): Team GUID to delete.
+MCP-created Identity users have no password set. Password reset and credential changes remain in the Identity account flow; MCP does not return or transmit temporary passwords.
 
----
+## Verification
 
-### 2. Matches Tools (`MatchesMcpTools`)
-
-#### `get_matches`
-- **Description**: Retrieves all matches.
-- **Parameters**: None
-
-#### `get_match_details`
-- **Description**: Gets details for a specific match.
-- **Parameters**:
-  - `matchId` (string, required): Match GUID.
-
-#### `update_match_score`
-- **Description**: Updates home and away team scores.
-- **Parameters**:
-  - `matchId` (string, required): Match GUID.
-  - `homeScore` (int, required): Home team score.
-  - `awayScore` (int, required): Away team score.
-- **User Context**: Logs score update on behalf of the user.
-
-#### `assign_court`
-- **Description**: Assigns court location.
-- **Parameters**:
-  - `matchId` (string, required): Match GUID.
-  - `courtLocation` (string, required): Court location/number.
-
-#### `dispute_match`
-- **Description**: Raises a dispute flag for a match.
-- **Parameters**:
-  - `matchId` (string, required): Match GUID.
-
----
-
-### 3. Tournament Rounds Tools (`TournamentRoundsMcpTools`)
-
-#### `get_tournament_rounds`
-- **Description**: Retrieves tournament rounds for a tournament and optional division.
-- **Parameters**:
-  - `tournamentId` (string, required): Tournament GUID.
-  - `divisionId` (string, optional): Division GUID.
-
-#### `get_tournament_round_details`
-- **Description**: Gets details for a tournament round.
-- **Parameters**:
-  - `roundId` (string, required): Tournament Round GUID.
-
-#### `finalize_tournament_round`
-- **Description**: Finalizes and locks a tournament round.
-- **Parameters**:
-  - `roundId` (string, required): Tournament Round GUID.
-- **User Context**: Performed on behalf of the authenticated user.
-
----
-
-### 4. Announcements Tools (`AnnouncementsMcpTools`)
-
-#### `get_announcements`
-- **Description**: Retrieves queued announcements in priority sequence.
-- **Parameters**: None
-
-#### `create_announcement`
-- **Description**: Creates a new announcement.
-- **Parameters**:
-  - `title` (string, required): Announcement title.
-  - `content` (string, required): Content (Markdown supported).
-  - `priority` (string, default "Info"): Routine, Info, Urgent.
-  - `tag` (string, optional): Tag or category.
-  - `repeatCount` (int, default 1): Number of repeat calls.
-- **User Context**: Sets `CreatedBy` to the authenticated user.
-
-#### `call_announcement`
-- **Description**: Triggers an announcement call on the board.
-- **Parameters**:
-  - `announcementId` (string, required): Announcement GUID.
-
----
-
-### 5. Bulletins Tools (`BulletinsMcpTools`)
-
-#### `get_bulletins`
-- **Description**: Retrieves active bulletins.
-- **Parameters**: None
-
-#### `create_bulletin`
-- **Description**: Creates a new public bulletin.
-- **Parameters**:
-  - `content` (string, required): Markdown content.
-  - `priority` (string, default "Info"): Routine, Info, High, Urgent.
-- **User Context**: Sets `CreatedBy` to the authenticated user.
-
-#### `update_bulletin`
-- **Description**: Updates an existing bulletin.
-- **Parameters**:
-  - `bulletinId` (string, required): Bulletin GUID.
-  - `content` (string, required): Updated Markdown content.
-  - `priority` (string, default "Info"): Priority level.
-  - `isVisible` (bool, default true): Visibility status.
-
-#### `delete_bulletin`
-- **Description**: Deletes a bulletin.
-- **Parameters**:
-  - `bulletinId` (string, required): Bulletin GUID.
-
----
-
-### 6. Chat Tools (`ChatMcpTools`)
-
-#### `get_chat_rooms`
-- **Description**: Retrieves public chat rooms.
-- **Parameters**: None
-
-#### `get_recent_chat_messages`
-- **Description**: Retrieves recent messages from a chat room.
-- **Parameters**:
-  - `roomId` (string, required): Chat Room GUID.
-  - `count` (int, default 50): Number of messages.
-
-#### `send_chat_message`
-- **Description**: Sends a message to a chat room.
-- **Parameters**:
-  - `roomId` (string, required): Chat Room GUID.
-  - `content` (string, required): Message text.
-- **User Context**: Sent with the authenticated user's ID and name.
+Compile the solution with `dotnet build VolleyballRallyManager.sln`. MCP authorization behavior, tool discovery, and service calls should also be covered by focused integration tests when modifying this surface.

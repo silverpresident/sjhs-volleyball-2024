@@ -9,10 +9,12 @@ This document outlines the sprint plan, system tools directory, and execution st
 1. **MCP Server Integration**:
    - Built on `ModelContextProtocol.AspNetCore` v2.2.0.
    - Endpoint: `/mcp` mapped in `Program.cs`.
-2. **OAuth 2.0 & Token Authentication**:
-   - OAuth token endpoint: `/oauth/token` issuing JWT Bearer tokens with 12-hour expiration.
-   - Endpoint: `/oauth/authorize` for authorization requests.
-   - Dual Authentication Scheme: Supports both ASP.NET Core Identity Application Cookie & OAuth JwtBearer.
+2. **OAuth 2.1 & Token Authentication**:
+   - Protected resource and authorization server metadata are published under `/.well-known/`.
+   - Public MCP clients use dynamic registration and authorization code with PKCE through `/oauth/register`, `/oauth/authorize`, and `/oauth/token`.
+   - `OAuthClients` and hashed, five-minute `OAuthAuthorizationCodes` are persisted through `IOAuthFlowService` in SQL Server.
+   - MCP requests accept Identity cookies or validated OAuth JWT bearer tokens.
+   - EF Core migrations run before database seeding at startup; migration failure stops startup.
 3. **User Context Execution**:
    - MCP tools access `IHttpContextAccessor` to retrieve the authenticated user's `ClaimsPrincipal` (`User.Identity.Name`, `ClaimTypes.NameIdentifier`, `ClaimTypes.Role`).
    - Audit fields (`CreatedBy`, `UpdatedBy`) and authorization checks execute strictly on behalf of the calling user.

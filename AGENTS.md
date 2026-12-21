@@ -233,6 +233,7 @@ await _signalRService.SendMatchUpdateAsync(matchId, "Score updated");
 - Write knowledge to the most specific memory file possible.
 - Keep memory entries short, factual, and reusable.
 - Remove stale or duplicate memory entries.
+- At the start of each task read the appropriate memory files.
 
 ## MCP Server & System Tools Directive
 

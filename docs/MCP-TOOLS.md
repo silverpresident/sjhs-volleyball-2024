@@ -1,6 +1,8 @@
 # MCP tools
 
-The MCP endpoint is `/mcp` and requires an authenticated cookie or bearer token. Tool mutations use role checks and record the caller's stable Identity user ID where the service supports audit fields. Chat operations check room access against the caller's roles.
+The MCP endpoint is `/mcp` and uses OAuth authorization code with PKCE for MCP clients. Discovery is published at `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server`; public clients register through `POST /oauth/register`. Authorization uses the existing Identity login and bearer tokens authenticate MCP requests. Tool mutations use role checks and record the caller's stable Identity user ID where the service supports audit fields. Chat operations check room access against the caller's roles.
+
+OAuth clients are persisted in SQL Server's `OAuthClients` table. Hashed, single-use authorization codes expire after five minutes and are persisted in `OAuthAuthorizationCodes`. EF Core migrations are applied at startup before seeding; the application fails startup if migration application fails. See [MCP_TOOLS_GUIDE.md](MCP_TOOLS_GUIDE.md) for endpoint details.
 
 Tool results introduced through `McpJson` use `{ "success": true, "data": ... }` or `{ "success": false, "error": "..." }`. Existing tools are being migrated toward this envelope; callers should currently inspect each tool's documented output because older operations retain their original response shapes.
 
