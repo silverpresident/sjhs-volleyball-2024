@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Server;
@@ -10,33 +10,27 @@ namespace VolleyballRallyManager.Lib.McpTools;
 /// <summary>
 /// MCP Tools for Managing Bulletins.
 /// </summary>
-public class BulletinsMcpTools
+public class BulletinsMcpTools : McpToolBase
 {
     private readonly IBulletinService _bulletinService;
-    private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly ILogger<BulletinsMcpTools> _logger;
 
     public BulletinsMcpTools(
         IBulletinService bulletinService,
         IHttpContextAccessor httpContextAccessor,
-        ILogger<BulletinsMcpTools> logger)
+        ILogger<BulletinsMcpTools> logger) : base(httpContextAccessor)
     {
         _bulletinService = bulletinService;
-        _httpContextAccessor = httpContextAccessor;
         _logger = logger;
     }
 
-    private string GetCurrentUser()
-    {
-        var user = _httpContextAccessor.HttpContext?.User?.Identity?.Name;
-        return string.IsNullOrEmpty(user) ? "Anonymous" : user;
-    }
 
     [McpServerTool]
     [Description("Retrieves active announcements/bulletins.")]
     public async Task<string> GetBulletinsAsync()
     {
-        _logger.LogInformation("MCP Tool get_bulletins invoked by user {User}", GetCurrentUser());
+        RequireAuthenticated();
+        _logger.LogInformation("MCP Tool get_bulletins invoked by user {User}", CurrentUserName);
         var bulletins = await _bulletinService.GetAllBulletinsAsync(includeHidden: false);
         var result = bulletins.Select(b => new
         {
@@ -56,7 +50,7 @@ public class BulletinsMcpTools
         [Description("Markdown content of the bulletin.")] string content,
         [Description("Priority level (Routine, Info, High, Urgent).")] string priority = "Info")
     {
-        var currentUser = GetCurrentUser();
+        var currentUser = CurrentUserName;
         _logger.LogInformation("MCP Tool create_bulletin invoked by user {User}", currentUser);
 
         if (!Enum.TryParse<BulletinPriority>(priority, true, out var prioEnum))
@@ -91,7 +85,7 @@ public class BulletinsMcpTools
         [Description("Priority level (Routine, Info, High, Urgent).")] string priority = "Info",
         [Description("Whether the bulletin is visible.")] bool isVisible = true)
     {
-        var currentUser = GetCurrentUser();
+        var currentUser = CurrentUserName;
         _logger.LogInformation("MCP Tool update_bulletin invoked by user {User} for {BulletinId}", currentUser, bulletinId);
 
         if (!Guid.TryParse(bulletinId, out var id))
@@ -128,7 +122,7 @@ public class BulletinsMcpTools
     public async Task<string> DeleteBulletinAsync(
         [Description("Bulletin GUID to delete.")] string bulletinId)
     {
-        _logger.LogInformation("MCP Tool delete_bulletin invoked by user {User} for {BulletinId}", GetCurrentUser(), bulletinId);
+        _logger.LogInformation("MCP Tool delete_bulletin invoked by user {User} for {BulletinId}", CurrentUserName, bulletinId);
 
         if (!Guid.TryParse(bulletinId, out var id))
         {
@@ -141,5 +135,25 @@ public class BulletinsMcpTools
             success = result,
             message = result ? "Bulletin deleted successfully." : "Failed to delete bulletin."
         });
+    }
+
+    [McpServerTool]
+    [Description("Changes the visibility of a bulletin.")]
+    public async Task<string> SetBulletinVisibilityAsync(string bulletinId, bool isVisible)
+    {
+        RequireRole("Administrator", "Announcer");
+        if (!Guid.TryParse(bulletinId, out var id)) return McpJson.Error("bulletinId must be a GUID.");
+        var bulletin = await _bulletinService.UpdateVisibilityAsync(id, isVisible);
+        return McpJson.Success(new { bulletin.Id, bulletin.IsVisible });
+    }
+
+    [McpServerTool]
+    [Description("Gets a bulletin by GUID.")]
+    public async Task<string> GetBulletinAsync(string bulletinId)
+    {
+        RequireAuthenticated();
+        if (!Guid.TryParse(bulletinId, out var id)) return McpJson.Error("bulletinId must be a GUID.");
+        var bulletin = await _bulletinService.GetBulletinByIdAsync(id);
+        return bulletin == null ? McpJson.Error("Bulletin not found.") : McpJson.Success(new { bulletin.Id, bulletin.Content, bulletin.RenderedContent, bulletin.Priority, bulletin.IsVisible });
     }
 }

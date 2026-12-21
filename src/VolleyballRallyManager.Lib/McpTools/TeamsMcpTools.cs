@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Server;
@@ -10,33 +10,27 @@ namespace VolleyballRallyManager.Lib.McpTools;
 /// <summary>
 /// MCP Tools for Managing Teams.
 /// </summary>
-public class TeamsMcpTools
+public class TeamsMcpTools : McpToolBase
 {
     private readonly ITeamService _teamService;
-    private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly ILogger<TeamsMcpTools> _logger;
 
     public TeamsMcpTools(
         ITeamService teamService,
         IHttpContextAccessor httpContextAccessor,
-        ILogger<TeamsMcpTools> logger)
+        ILogger<TeamsMcpTools> logger) : base(httpContextAccessor)
     {
         _teamService = teamService;
-        _httpContextAccessor = httpContextAccessor;
         _logger = logger;
     }
 
-    private string GetCurrentUser()
-    {
-        var user = _httpContextAccessor.HttpContext?.User?.Identity?.Name;
-        return string.IsNullOrEmpty(user) ? "Anonymous" : user;
-    }
 
     [McpServerTool]
     [Description("Retrieves all teams registered in the tournament system.")]
     public async Task<string> GetTeamsAsync()
     {
-        _logger.LogInformation("MCP Tool get_teams invoked by user {User}", GetCurrentUser());
+        RequireAuthenticated();
+        _logger.LogInformation("MCP Tool get_teams invoked by user {User}", CurrentUserName);
         var teams = await _teamService.GetTeamsAsync();
         var resultList = teams.Select(t => new
         {
@@ -54,7 +48,7 @@ public class TeamsMcpTools
     public async Task<string> GetTeamByIdAsync(
         [Description("The unique GUID of the team.")] string teamId)
     {
-        _logger.LogInformation("MCP Tool get_team_by_id invoked for {TeamId} by user {User}", teamId, GetCurrentUser());
+        _logger.LogInformation("MCP Tool get_team_by_id invoked for {TeamId} by user {User}", teamId, CurrentUserName);
         if (!Guid.TryParse(teamId, out var id))
         {
             return System.Text.Json.JsonSerializer.Serialize(new { error = "Invalid team GUID format." });
@@ -84,7 +78,7 @@ public class TeamsMcpTools
         [Description("Team color.")] string color = "Green/Gold",
         [Description("Optional Logo URL.")] string? logoUrl = null)
     {
-        var currentUser = GetCurrentUser();
+        var currentUser = CurrentUserName;
         _logger.LogInformation("MCP Tool create_team invoked by user {User} for team {Name}", currentUser, name);
 
         var team = new Team
@@ -115,7 +109,7 @@ public class TeamsMcpTools
         [Description("New school name.")] string school,
         [Description("New team color.")] string color)
     {
-        var currentUser = GetCurrentUser();
+        var currentUser = CurrentUserName;
         _logger.LogInformation("MCP Tool update_team invoked by user {User} for team {TeamId}", currentUser, teamId);
 
         if (!Guid.TryParse(teamId, out var id))
@@ -149,7 +143,7 @@ public class TeamsMcpTools
     public async Task<string> DeleteTeamAsync(
         [Description("The unique GUID of the team to delete.")] string teamId)
     {
-        _logger.LogInformation("MCP Tool delete_team invoked for {TeamId} by user {User}", teamId, GetCurrentUser());
+        _logger.LogInformation("MCP Tool delete_team invoked for {TeamId} by user {User}", teamId, CurrentUserName);
         if (!Guid.TryParse(teamId, out var id))
         {
             return System.Text.Json.JsonSerializer.Serialize(new { error = "Invalid team GUID format." });

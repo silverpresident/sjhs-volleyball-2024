@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Server;
@@ -9,33 +9,27 @@ namespace VolleyballRallyManager.Lib.McpTools;
 /// <summary>
 /// MCP Tools for Managing Chat Rooms and Messages.
 /// </summary>
-public class ChatMcpTools
+public class ChatMcpTools : McpToolBase
 {
     private readonly IChatService _chatService;
-    private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly ILogger<ChatMcpTools> _logger;
 
     public ChatMcpTools(
         IChatService chatService,
         IHttpContextAccessor httpContextAccessor,
-        ILogger<ChatMcpTools> logger)
+        ILogger<ChatMcpTools> logger) : base(httpContextAccessor)
     {
         _chatService = chatService;
-        _httpContextAccessor = httpContextAccessor;
         _logger = logger;
     }
 
-    private string GetCurrentUser()
-    {
-        var user = _httpContextAccessor.HttpContext?.User?.Identity?.Name;
-        return string.IsNullOrEmpty(user) ? "Anonymous" : user;
-    }
 
     [McpServerTool]
     [Description("Retrieves available public chat rooms.")]
     public async Task<string> GetChatRoomsAsync()
     {
-        _logger.LogInformation("MCP Tool get_chat_rooms invoked by user {User}", GetCurrentUser());
+        RequireAuthenticated();
+        _logger.LogInformation("MCP Tool get_chat_rooms invoked by user {User}", CurrentUserName);
         var rooms = await _chatService.GetPublicRoomsAsync();
         var result = rooms.Select(r => new
         {
@@ -57,13 +51,16 @@ public class ChatMcpTools
         [Description("Chat Room GUID.")] string roomId,
         [Description("Number of messages to retrieve (max 50).")] int count = 50)
     {
-        _logger.LogInformation("MCP Tool get_recent_chat_messages invoked for room {RoomId} by user {User}", roomId, GetCurrentUser());
+        _logger.LogInformation("MCP Tool get_recent_chat_messages invoked for room {RoomId} by user {User}", roomId, CurrentUserName);
 
         if (!Guid.TryParse(roomId, out var rGuid))
         {
             return System.Text.Json.JsonSerializer.Serialize(new { error = "Invalid chat room GUID format." });
         }
 
+        if (!await _chatService.CanUserAccessRoomAsync(rGuid, CurrentUserId, CurrentPrincipal.Claims.Where(c => c.Type == System.Security.Claims.ClaimTypes.Role).Select(c => c.Value)))
+            return McpJson.Error("You do not have access to this chat room.");
+        count = Math.Clamp(count, 1, 50);
         var messages = await _chatService.GetRecentMessagesAsync(rGuid, count);
         var result = messages.Select(m => new
         {
@@ -85,7 +82,7 @@ public class ChatMcpTools
         [Description("Chat Room GUID.")] string roomId,
         [Description("Message text content.")] string content)
     {
-        var currentUser = GetCurrentUser();
+        var currentUser = CurrentUserName;
         _logger.LogInformation("MCP Tool send_chat_message invoked by user {User} in room {RoomId}", currentUser, roomId);
 
         if (!Guid.TryParse(roomId, out var rGuid))
@@ -93,12 +90,46 @@ public class ChatMcpTools
             return System.Text.Json.JsonSerializer.Serialize(new { error = "Invalid chat room GUID format." });
         }
 
-        var message = await _chatService.SendMessageAsync(rGuid, currentUser, currentUser, content);
+        if (!await _chatService.CanUserAccessRoomAsync(rGuid, CurrentUserId, CurrentPrincipal.Claims.Where(c => c.Type == System.Security.Claims.ClaimTypes.Role).Select(c => c.Value)))
+            return McpJson.Error("You do not have access to this chat room.");
+        var message = await _chatService.SendMessageAsync(rGuid, CurrentUserId, CurrentUserName, content);
         return System.Text.Json.JsonSerializer.Serialize(new
         {
             success = message != null,
             messageId = message?.Id,
             message = message != null ? "Message sent successfully." : "Failed to send message."
         });
+    }
+
+    [McpServerTool]
+    [Description("Gets the current user's chat rooms.")]
+    public async Task<string> GetMyChatRoomsAsync()
+    {
+        RequireAuthenticated();
+        var rooms = await _chatService.GetUserRoomsAsync(CurrentUserId);
+        return McpJson.Success(rooms.Select(r => new { r.Id, r.Name, r.Description, r.RoomType, r.RequiredRole, r.IsSystemRoom }));
+    }
+
+    [McpServerTool]
+    [Description("Marks the current user's messages in a room as read.")]
+    public async Task<string> MarkChatRoomReadAsync(string roomId)
+    {
+        RequireAuthenticated();
+        if (!Guid.TryParse(roomId, out var id)) return McpJson.Error("roomId must be a GUID.");
+        if (!await _chatService.CanUserAccessRoomAsync(id, CurrentUserId, CurrentPrincipal.Claims.Where(c => c.Type == System.Security.Claims.ClaimTypes.Role).Select(c => c.Value)))
+            return McpJson.Error("You do not have access to this chat room.");
+        await _chatService.UpdateLastReadAtAsync(id, CurrentUserId);
+        return McpJson.Success(new { roomId = id, read = true });
+    }
+
+    [McpServerTool]
+    [Description("Gets the current user's unread message count for a room.")]
+    public async Task<string> GetUnreadChatCountAsync(string roomId)
+    {
+        RequireAuthenticated();
+        if (!Guid.TryParse(roomId, out var id)) return McpJson.Error("roomId must be a GUID.");
+        if (!await _chatService.CanUserAccessRoomAsync(id, CurrentUserId, CurrentPrincipal.Claims.Where(c => c.Type == System.Security.Claims.ClaimTypes.Role).Select(c => c.Value)))
+            return McpJson.Error("You do not have access to this chat room.");
+        return McpJson.Success(new { roomId = id, count = await _chatService.GetUnreadCountAsync(id, CurrentUserId) });
     }
 }

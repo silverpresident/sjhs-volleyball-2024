@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Server;
@@ -10,33 +10,27 @@ namespace VolleyballRallyManager.Lib.McpTools;
 /// <summary>
 /// MCP Tools for Managing Announcements.
 /// </summary>
-public class AnnouncementsMcpTools
+public class AnnouncementsMcpTools : McpToolBase
 {
     private readonly IAnnouncementService _announcementService;
-    private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly ILogger<AnnouncementsMcpTools> _logger;
 
     public AnnouncementsMcpTools(
         IAnnouncementService announcementService,
         IHttpContextAccessor httpContextAccessor,
-        ILogger<AnnouncementsMcpTools> logger)
+        ILogger<AnnouncementsMcpTools> logger) : base(httpContextAccessor)
     {
         _announcementService = announcementService;
-        _httpContextAccessor = httpContextAccessor;
         _logger = logger;
     }
 
-    private string GetCurrentUser()
-    {
-        var user = _httpContextAccessor.HttpContext?.User?.Identity?.Name;
-        return string.IsNullOrEmpty(user) ? "Anonymous" : user;
-    }
 
     [McpServerTool]
     [Description("Retrieves all pending/queued announcements.")]
     public async Task<string> GetAnnouncementsAsync()
     {
-        _logger.LogInformation("MCP Tool get_announcements invoked by user {User}", GetCurrentUser());
+        RequireAuthenticated();
+        _logger.LogInformation("MCP Tool get_announcements invoked by user {User}", CurrentUserName);
         var queue = await _announcementService.GetQueuedAnnouncementsAsync();
         var result = queue.Select(a => new
         {
@@ -63,7 +57,7 @@ public class AnnouncementsMcpTools
         [Description("Optional tag.")] string? tag = null,
         [Description("Repeat count.")] int repeatCount = 1)
     {
-        var currentUser = GetCurrentUser();
+        var currentUser = CurrentUserName;
         _logger.LogInformation("MCP Tool create_announcement invoked by user {User}", currentUser);
 
         if (!Enum.TryParse<AnnouncementPriority>(priority, true, out var prioEnum))
@@ -97,7 +91,7 @@ public class AnnouncementsMcpTools
     public async Task<string> CallAnnouncementAsync(
         [Description("Announcement GUID to call.")] string announcementId)
     {
-        var currentUser = GetCurrentUser();
+        var currentUser = CurrentUserName;
         _logger.LogInformation("MCP Tool call_announcement invoked by user {User} for {AnnouncementId}", currentUser, announcementId);
 
         if (!Guid.TryParse(announcementId, out var id))
@@ -111,5 +105,54 @@ public class AnnouncementsMcpTools
             success = result != null,
             message = result != null ? "Announcement called successfully." : "Failed to call announcement."
         });
+    }
+
+    [McpServerTool]
+    [Description("Hides or restores an announcement in the call queue.")]
+    public async Task<string> SetAnnouncementVisibilityAsync(string announcementId, bool isHidden)
+    {
+        RequireRole("Administrator", "Announcer");
+        if (!Guid.TryParse(announcementId, out var id)) return McpJson.Error("announcementId must be a GUID.");
+        var item = isHidden ? await _announcementService.HideAnnouncementAsync(id) : await _announcementService.UnhideAnnouncementAsync(id);
+        return McpJson.Success(new { item.Id, item.IsHidden, item.RemainingRepeatCount });
+    }
+
+    [McpServerTool]
+    [Description("Moves a queued announcement to the end of the queue.")]
+    public async Task<string> DeferAnnouncementAsync(string announcementId)
+    {
+        RequireRole("Administrator", "Announcer");
+        if (!Guid.TryParse(announcementId, out var id)) return McpJson.Error("announcementId must be a GUID.");
+        var item = await _announcementService.DeferAnnouncementAsync(id);
+        return McpJson.Success(new { item.Id, item.SequencingNumber });
+    }
+
+    [McpServerTool]
+    [Description("Requeues an announcement that was previously called.")]
+    public async Task<string> ReannounceAsync(string announcementId)
+    {
+        RequireRole("Administrator", "Announcer");
+        if (!Guid.TryParse(announcementId, out var id)) return McpJson.Error("announcementId must be a GUID.");
+        var item = await _announcementService.ReannounceAsync(id);
+        return McpJson.Success(new { item.Id, item.IsHidden, item.RemainingRepeatCount });
+    }
+
+    [McpServerTool]
+    [Description("Retrieves call history for an announcement.")]
+    public async Task<string> GetAnnouncementHistoryAsync(string announcementId)
+    {
+        RequireRole("Administrator", "Announcer");
+        if (!Guid.TryParse(announcementId, out var id)) return McpJson.Error("announcementId must be a GUID.");
+        var history = await _announcementService.GetHistoryForAnnouncementAsync(id);
+        return McpJson.Success(history.Select(h => new { h.Id, h.AnnouncementId, h.CalledAt, h.CalledBy }));
+    }
+
+    [McpServerTool]
+    [Description("Deletes an announcement.")]
+    public async Task<string> DeleteAnnouncementAsync(string announcementId)
+    {
+        RequireRole("Administrator", "Announcer");
+        if (!Guid.TryParse(announcementId, out var id)) return McpJson.Error("announcementId must be a GUID.");
+        return McpJson.Success(new { success = await _announcementService.DeleteAnnouncementAsync(id) });
     }
 }
