@@ -22,6 +22,7 @@ BEGIN
     (
         Id UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
         Name NVARCHAR(50) NOT NULL,
+        ColorHex NVARCHAR(MAX) NOT NULL DEFAULT '',
         CreatedAt DATETIME2 NOT NULL DEFAULT GETDATE(),
         UpdatedAt DATETIME2 NOT NULL DEFAULT GETDATE(),
         CreatedBy NVARCHAR(256) NOT NULL DEFAULT 'system',
@@ -174,6 +175,9 @@ BEGIN
         IsPlayoff BIT NOT NULL DEFAULT 0,
         IsFinished BIT NOT NULL DEFAULT 0,
         IsLocked BIT NOT NULL DEFAULT 0,
+        CourtCount INT NOT NULL DEFAULT 0,
+        MatchIntervalMinutes INT NOT NULL DEFAULT 0,
+        StartTime TIME NOT NULL DEFAULT '00:00:00',
         TeamsPerGroup INT NULL,
         GroupsInRound INT NULL,
         CreatedAt DATETIME2 NOT NULL DEFAULT GETDATE(),
