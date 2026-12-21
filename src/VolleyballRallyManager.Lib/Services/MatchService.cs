@@ -356,6 +356,39 @@ public class MatchService : IMatchService
         return update;
     }
 
+    public async Task<List<MatchUpdate>> GetRecentUpdatesAsync(int count = 100) => await _context.MatchUpdates
+        .AsNoTracking()
+        .Include(u => u.Match).ThenInclude(m => m!.HomeTeam)
+        .Include(u => u.Match).ThenInclude(m => m!.AwayTeam)
+        .Include(u => u.Match).ThenInclude(m => m!.Round)
+        .Include(u => u.Match).ThenInclude(m => m!.Division)
+        .OrderByDescending(u => u.CreatedAt)
+        .Take(count)
+        .ToListAsync();
+
+    public async Task<MatchUpdate?> GetMatchUpdateAsync(Guid id) => await _context.MatchUpdates
+        .AsNoTracking().FirstOrDefaultAsync(u => u.Id == id);
+
+    public async Task<MatchUpdate?> UpdateMatchUpdateAsync(MatchUpdate update)
+    {
+        var current = await _context.MatchUpdates.FirstOrDefaultAsync(u => u.Id == update.Id);
+        if (current == null) return null;
+        current.Content = update.Content;
+        current.UpdateType = update.UpdateType;
+        current.CreatedAt = update.CreatedAt;
+        await _context.SaveChangesAsync();
+        return current;
+    }
+
+    public async Task<bool> DeleteMatchUpdateAsync(Guid id)
+    {
+        var update = await _context.MatchUpdates.FirstOrDefaultAsync(u => u.Id == id);
+        if (update == null) return false;
+        _context.MatchUpdates.Remove(update);
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
     public async Task<bool> AreTeamsAvailableAsync(Guid homeTeamId, Guid awayTeamId, DateTime scheduledTime)
     {
         var timeWindow = TimeSpan.FromHours(2); // Teams can't play within 2 hours of another match
@@ -448,6 +481,22 @@ public class MatchService : IMatchService
         }
 
         return matchSet;
+    }
+
+    public async Task<MatchSet> UpdateMatchSetAsync(MatchSet matchSet)
+    {
+        var existing = await _context.MatchSets.FirstOrDefaultAsync(s => s.Id == matchSet.Id);
+        if (existing == null)
+        {
+            throw new KeyNotFoundException($"Match set {matchSet.Id} was not found.");
+        }
+
+        existing.IsFinished = matchSet.IsFinished;
+        existing.IsLocked = matchSet.IsLocked;
+        existing.UpdatedAt = DateTime.Now;
+        existing.UpdatedBy = matchSet.UpdatedBy;
+        await _context.SaveChangesAsync();
+        return existing;
     }
 
     public async Task<MatchSet> FinishSetAsync(Guid matchId, int setNumber, string userId)

@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using VolleyballRallyManager.App.Areas.Admin.Models;
 using VolleyballRallyManager.App.Models;
-using VolleyballRallyManager.Lib.Data;
 using VolleyballRallyManager.Lib.Models;
 using VolleyballRallyManager.Lib.Services;
 
@@ -16,17 +15,19 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
     {
 
         private readonly IActiveTournamentService _activeTournamentService;
-        private readonly ApplicationDbContext _context;
         private readonly IMatchService _matchService;
+        private readonly IRoundService _roundService;
+        private readonly ITournamentRoundService _tournamentRoundService;
 
         private readonly ILogger<MatchesController> _logger;
 
-        public MatchesController(ILogger<MatchesController> logger, IActiveTournamentService activeTournamentService, ApplicationDbContext context, IMatchService matchService)
+        public MatchesController(ILogger<MatchesController> logger, IActiveTournamentService activeTournamentService, IMatchService matchService, IRoundService roundService, ITournamentRoundService tournamentRoundService)
         {
-            _context = context;
             _activeTournamentService = activeTournamentService;
             _logger = logger;
             _matchService = matchService;
+            _roundService = roundService;
+            _tournamentRoundService = tournamentRoundService;
         }
 
         // GET: Admin/Matches
@@ -36,9 +37,9 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
             List<Match> matches;
             var activeTournament = await _activeTournamentService.GetActiveTournamentAsync();
             if (RoundId.HasValue){
-                var round = await _context.RoundTemplates.FirstOrDefaultAsync(r => r.Id == RoundId);
+                var round = await _roundService.GetRoundByIdAsync(RoundId.Value);
                 if (round == null){
-                    var tournamentRound = await _context.TournamentRounds.FirstOrDefaultAsync(tr => tr.Id == RoundId);
+                    var tournamentRound = await _activeTournamentService.GetTournamentRoundAsync(RoundId.Value);
                     if (tournamentRound != null)
                     {
                         divisionId = tournamentRound.DivisionId;
@@ -446,7 +447,8 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
                 {
                     set.IsFinished = model.IsFinished;
                     set.IsLocked = model.IsLocked;
-                    await _context.SaveChangesAsync();
+                    set.UpdatedBy = userName;
+                    await _matchService.UpdateMatchSetAsync(set);
                 }
 
                 var match = await _matchService.GetMatchAsync(model.MatchId);
@@ -473,13 +475,13 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
         {
             var tournament = await _activeTournamentService.GetActiveTournamentAsync();
             var teams = await _activeTournamentService.GetAvailableTeamsAsync();
-            var rounds = await _context.RoundTemplates.OrderBy(r => r.Sequence).ToListAsync();
+            var rounds = (await _roundService.GetAllRoundsAsync()).OrderBy(r => r.Sequence).ToList();
             
             // Calculate default scheduled time: 15 minutes after last match or tournament date
-            var lastMatch = await _context.Matches
+            var lastMatch = (await _matchService.GetMatchesAsync())
                 .Where(m => m.TournamentId == tournament.Id)
                 .OrderByDescending(m => m.ScheduledTime)
-                .FirstOrDefaultAsync();
+                .FirstOrDefault();
             
             DateTime defaultScheduledTime;
             if (lastMatch != null)
@@ -512,15 +514,16 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
                     match.TournamentId = tournament.Id;
                     
                     // Get the division from the home team
-                    var homeTeam = await _context.TournamentTeamDivisions
-                        .FirstOrDefaultAsync(ttd => ttd.TeamId == match.HomeTeamId && ttd.TournamentId == tournament.Id);
+                    var homeTeam = (await _activeTournamentService.GetTournamentTeamsAsync(Guid.Empty))
+                        .FirstOrDefault(ttd => ttd.TeamId == match.HomeTeamId);
                     
                     if (homeTeam != null)
                     {
                         match.DivisionId = homeTeam.DivisionId;
                         if (match.TournamentRoundId == Guid.Empty && match.RoundTemplateId != Guid.Empty)
                         {
-                            var tr = await _context.TournamentRounds.FirstOrDefaultAsync(r => r.RoundTemplateId == match.RoundTemplateId && r.TournamentId == tournament.Id && r.DivisionId == match.DivisionId);
+                    var roundsForDivision = await _tournamentRoundService.GetTournamentRoundsAsync(tournament.Id, match.DivisionId);
+                            var tr = roundsForDivision.FirstOrDefault(r => r.RoundTemplateId == match.RoundTemplateId);
                             if (tr != null)
                             {
                                 match.TournamentRoundId = tr.Id;
@@ -529,9 +532,9 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
                     }
 
                     // Get next match number
-                    var lastMatchNumber = await _context.Matches
+                    var lastMatchNumber = (await _matchService.GetMatchesAsync())
                         .Where(m => m.TournamentId == tournament.Id)
-                        .MaxAsync(m => (int?)m.MatchNumber) ?? 0;
+                        .Select(m => (int?)m.MatchNumber).Max() ?? 0;
                     
                     match.MatchNumber = lastMatchNumber + 1;
                     match.CreatedBy = User.Identity?.Name ?? "admin";
@@ -550,7 +553,7 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
             }
             
             var teams = await _activeTournamentService.GetAvailableTeamsAsync();
-            var rounds = await _context.RoundTemplates.OrderBy(r => r.Sequence).ToListAsync();
+            var rounds = (await _roundService.GetAllRoundsAsync()).OrderBy(r => r.Sequence).ToList();
             
             ViewData["AwayTeamId"] = new SelectList(teams, "Id", "Name", match.AwayTeamId);
             ViewData["HomeTeamId"] = new SelectList(teams, "Id", "Name", match.HomeTeamId);
@@ -593,18 +596,17 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
             {
                 foreach (var item in matches)
                 {
-                    var dbMatch = await _context.Matches.FindAsync(item.Id);
+                    var dbMatch = await _matchService.GetMatchAsync(item.Id);
                     if (dbMatch != null)
                     {
                         dbMatch.MatchNumber = item.MatchNumber;
                         dbMatch.ScheduledTime = item.ScheduledTime;
                         dbMatch.CourtLocation = item.CourtLocation;
                         dbMatch.GroupName = item.GroupName;
-                        dbMatch.UpdatedAt = DateTime.Now;
                         dbMatch.UpdatedBy = User.Identity?.Name ?? "admin";
+                        await _matchService.UpdateMatchAsync(dbMatch);
                     }
                 }
-                await _context.SaveChangesAsync();
                 TempData["SuccessMessage"] = "Matches schedule and sequence updated successfully.";
             }
             return RedirectToAction(nameof(Index), new { RoundId = RoundId, divisionId = divisionId });
@@ -618,14 +620,14 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
                 return NotFound();
             }
 
-            var match = await _context.Matches.FindAsync(id);
+            var match = await _matchService.GetMatchAsync(id.Value);
             if (match == null)
             {
                 return NotFound();
             }
             
             var teams = await _activeTournamentService.GetAvailableTeamsAsync();
-            var rounds = await _context.RoundTemplates.OrderBy(r => r.Sequence).ToListAsync();
+            var rounds = (await _roundService.GetAllRoundsAsync()).OrderBy(r => r.Sequence).ToList();
             
             ViewData["AwayTeamId"] = new SelectList(teams, "Id", "Name", match.AwayTeamId);
             ViewData["HomeTeamId"] = new SelectList(teams, "Id", "Name", match.HomeTeamId);
@@ -643,7 +645,7 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
             {
                 return NotFound();
             }
-            var match = await _context.Matches.FindAsync(id);
+            var match = await _matchService.GetMatchAsync(id);
             if (match == null)
             {
                 return NotFound();
@@ -668,13 +670,12 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
                     match.UpdatedBy = User.Identity?.Name ?? "admin";
                     match.UpdatedAt = DateTime.Now;
                     
-                    //await _matchService.UpdateMatchAsync(match);
-                    await _context.SaveChangesAsync();
+                    await _matchService.UpdateMatchAsync(match);
                     TempData["SuccessMessage"] = "Match updated successfully.";
                 }
                 catch (DbUpdateConcurrencyException ex)
                 {
-                    if (!MatchExists(match.Id))
+                    if (!await MatchExists(match.Id))
                     {
                         return NotFound();
                     }
@@ -697,7 +698,7 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
             }
             
             var teams = await _activeTournamentService.GetAvailableTeamsAsync();
-            var rounds = await _context.RoundTemplates.OrderBy(r => r.Sequence).ToListAsync();
+            var rounds = (await _roundService.GetAllRoundsAsync()).OrderBy(r => r.Sequence).ToList();
             
             ViewData["AwayTeamId"] = new SelectList(teams, "Id", "Name", match.AwayTeamId);
             ViewData["HomeTeamId"] = new SelectList(teams, "Id", "Name", match.HomeTeamId);
@@ -714,10 +715,7 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
                 return NotFound();
             }
 
-            var match = await _context.Matches
-                .Include(m => m.AwayTeam)
-                .Include(m => m.HomeTeam)
-                .FirstOrDefaultAsync(m => m.Id == id);
+            var match = await _matchService.GetMatchAsync(id.Value);
             if (match == null)
             {
                 return NotFound();
@@ -731,148 +729,8 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(Guid id)
         {
-            var match = await _context.Matches.FindAsync(id);
-            if (match != null)
-            {
-                _context.Matches.Remove(match);
-            }
-
-            await _context.SaveChangesAsync();
+            await _matchService.DeleteMatchAsync(id);
             return RedirectToAction(nameof(Index));
-        }
-
-        /*
-        // GET: Admin/Matches/AutoGenerateNextRound
-        public IActionResult AutoGenerateNextRound()
-        {
-            var viewModel = new AutoGenerateNextRoundViewModel
-            {
-                Divisions = _context.Divisions.Select(d => new SelectListItem { Value = d.Id.ToString(), Text = d.Name }).ToList()
-            };
-            return View(viewModel);
-        }
-
-        // POST: Admin/Matches/AutoGenerateNextRound
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> AutoGenerateNextRound(AutoGenerateNextRoundViewModel model)
-        {
-            if (!ModelState.IsValid)
-            {
-                model.Divisions = _context.Divisions.Select(d => new SelectListItem { Value = d.Id.ToString(), Text = d.Name }).ToList();
-                return View(model);
-            }
-
-            var selectedDivisionId = model.SelectedDivisionId;
-            var teamsToAdvance = model.TeamsToAdvance;
-            var selectionMethod = model.SelectionMethod;
-
-            var activeTournament = await _activeTournamentService.GetActiveTournamentAsync();
-            if (activeTournament == null)
-            {
-                return NotFound("No active tournament found.");
-            }
-
-            var currentRoundNumber = await _context.RoundTemplates
-                .Where(r => r.Matches.Any(m => m.TournamentId == activeTournament.Id && m.DivisionId == selectedDivisionId))
-                .MaxAsync(r => (int?)r.Sequence) ?? 0;
-            var nextRoundNumber = currentRoundNumber + 1;
-
-            var nextRound = new RoundTemplate
-            {
-                Id = Guid.NewGuid(),
-                Name = $"RoundTemplate {nextRoundNumber}",
-                Sequence = nextRoundNumber,
-                QualifyingTeams = teamsToAdvance
-            };
-            _context.RoundTemplates.Add(nextRound);
-            await _context.SaveChangesAsync();
-
-            var divisionMatches = await _context.Matches
-                .Include(m => m.HomeTeam)
-                .Include(m => m.AwayTeam)
-                .Where(m => m.TournamentId == activeTournament.Id && m.DivisionId == selectedDivisionId)
-                .ToListAsync();
-
-            List<Team> advancingTeams = new List<Team>();
-
-            if (selectionMethod == "TopFromEachGroup")
-            {
-                var groupedMatches = divisionMatches
-                    .GroupBy(m => m.GroupName);
-
-                foreach (var group in groupedMatches)
-                {
-                    var scoredMatches = group
-                        .Where(m => m.HomeTeamScore > -1 && m.AwayTeamScore > -1);
-
-                    if (scoredMatches.Any())
-                    {
-                        var teamPoints = scoredMatches.SelectMany(m => new[]
-                        {
-                            new { Team = m.HomeTeam, Points = CalculatePoints(m.HomeTeamScore, m.AwayTeamScore) },
-                            new { Team = m.AwayTeam, Points = CalculatePoints(m.AwayTeamScore, m.HomeTeamScore) }
-                        })
-                        .GroupBy(tp => tp.Team)
-                        .Select(g => new { Team = g.Key, TotalPoints = g.Sum(x => x.Points) })
-                        .OrderByDescending(tp => tp.TotalPoints)
-                        .Take(teamsToAdvance)
-                        .ToList();
-
-                        advancingTeams.AddRange(teamPoints.Where(tp => tp.Team != null).Select(tp => tp.Team!));
-                    }
-                }
-            }
-            else if (selectionMethod == "TopFromGroupAndNextBest")
-            {
-                // Implementation for "Top from group and next best"
-            }
-            else if (selectionMethod == "TopByPoints")
-            {
-                // Implementation for "Top by points"
-            }
-
-            if (advancingTeams.Count >= 2)
-            {
-                // Create matches for the next round
-                for (int i = 0; i < advancingTeams.Count - 1; i += 2)
-                {
-                    var match = new Match
-                    {
-                        Id = Guid.NewGuid(),
-                        TournamentId = activeTournament.Id,
-                        DivisionId = selectedDivisionId,
-                        RoundTemplateId = nextRound.Id,
-                        HomeTeamId = advancingTeams[i].Id,
-                        AwayTeamId = advancingTeams[i + 1].Id,
-                        ScheduledTime = activeTournament.TournamentDate.AddDays(nextRoundNumber), // Example scheduling
-                        CourtLocation = "TBD",
-                        CreatedBy = "System",
-                        CreatedAt = DateTime.Now,
-                        GroupName = "TBD"
-                    };
-                    _context.Matches.Add(match);
-                }
-                await _context.SaveChangesAsync();
-            }
-
-            return RedirectToAction(nameof(Index));
-        }
-        */
-        private int CalculatePoints(int homeScore, int awayScore)
-        {
-            if (homeScore > awayScore)
-            {
-                return 3;
-            }
-            else if (homeScore < awayScore)
-            {
-                return 0;
-            }
-            else
-            {
-                return 1;
-            }
         }
 
         [HttpGet]
@@ -883,25 +741,21 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
             {
                 return NotFound("No active tournament found.");
             }
-            var qry = _context.TournamentTeamDivisions
-                .Where(ttd => ttd.TournamentId == activeTournament.Id);
+            var teams = await _activeTournamentService.GetTournamentTeamsAsync(Guid.Empty);
             _logger.LogInformation(divisionIds.Length + " div ids");
             if (divisionIds.Contains(Guid.Empty) == false && divisionIds.Length > 0)
             {
-                qry = qry.Where(ttd => divisionIds.Contains(ttd.DivisionId));
+                teams = teams.Where(ttd => divisionIds.Contains(ttd.DivisionId));
 
             }
-            var groups = qry.Select(ttd => new { id = ttd.GroupName, name = ttd.GroupName })
+            var groups = teams.Select(ttd => new { id = ttd.GroupName, name = ttd.GroupName })
                 .Distinct()
                 .OrderBy(g => g.name)
                 .ToList();
             return Json(groups);
         }
 
-        private bool MatchExists(Guid? id)
-        {
-            return _context.Matches.Any(e => e.Id == id);
-        }
+        private async Task<bool> MatchExists(Guid? id) => id.HasValue && await _matchService.GetMatchAsync(id.Value) != null;
     }
 
     public class MatchBatchEditItem

@@ -147,6 +147,15 @@ public interface IMatchService
     /// <returns>The created match update.</returns>
     Task<MatchUpdate> AddMatchUpdateAsync(MatchUpdate update);
 
+    /// <summary>Gets recent match updates with match details.</summary>
+    Task<List<MatchUpdate>> GetRecentUpdatesAsync(int count = 100);
+    /// <summary>Gets one match update by identifier.</summary>
+    Task<MatchUpdate?> GetMatchUpdateAsync(Guid id);
+    /// <summary>Updates an existing match update.</summary>
+    Task<MatchUpdate?> UpdateMatchUpdateAsync(MatchUpdate update);
+    /// <summary>Deletes a match update by identifier.</summary>
+    Task<bool> DeleteMatchUpdateAsync(Guid id);
+
 
     /// <summary>
     /// Checks if both teams are available at the specified time (no overlapping matches).
@@ -191,6 +200,9 @@ public interface IMatchService
     /// <param name="userId">User making the update.</param>
     /// <returns>The updated match set.</returns>
     Task<MatchSet> UpdateSetScoreAsync(Guid matchId, int setNumber, int homeScore, int awayScore, string userId);
+
+    /// <summary>Persists editable match set fields.</summary>
+    Task<MatchSet> UpdateMatchSetAsync(MatchSet matchSet);
 
     /// <summary>
     /// Marks a set as finished.

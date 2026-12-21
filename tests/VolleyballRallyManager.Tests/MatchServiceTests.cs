@@ -142,4 +142,36 @@ public class MatchServiceTests
         Assert.Equal(1, updatedMatchB.MatchNumber);
         Assert.Equal(2, updatedMatchA.MatchNumber);
     }
+
+    [Fact]
+    public async Task GetTournamentScheduleAsync_FiltersDivisionAndOrdersByCourtThenTime()
+    {
+        using var context = GetInMemoryDbContext();
+        var tournamentId = Guid.NewGuid();
+        var divisionId = Guid.NewGuid();
+        var otherDivisionId = Guid.NewGuid();
+        var templateId = Guid.NewGuid();
+        var homeId = Guid.NewGuid();
+        var awayId = Guid.NewGuid();
+        var matches = new[]
+        {
+            new MatchModel { TournamentId = tournamentId, DivisionId = divisionId, TournamentRoundId = Guid.NewGuid(), RoundTemplateId = templateId, HomeTeamId = homeId, AwayTeamId = awayId, GroupName = "A", CourtLocation = "Court 2", ScheduledTime = DateTime.Now.AddHours(1), CreatedBy = "test", UpdatedBy = "test" },
+            new MatchModel { TournamentId = tournamentId, DivisionId = divisionId, TournamentRoundId = Guid.NewGuid(), RoundTemplateId = templateId, HomeTeamId = homeId, AwayTeamId = awayId, GroupName = "A", CourtLocation = "Court 1", ScheduledTime = DateTime.Now.AddHours(2), CreatedBy = "test", UpdatedBy = "test" },
+            new MatchModel { TournamentId = tournamentId, DivisionId = divisionId, TournamentRoundId = Guid.NewGuid(), RoundTemplateId = templateId, HomeTeamId = homeId, AwayTeamId = awayId, GroupName = "A", CourtLocation = "Court 1", ScheduledTime = DateTime.Now.AddHours(1), CreatedBy = "test", UpdatedBy = "test" },
+            new MatchModel { TournamentId = tournamentId, DivisionId = otherDivisionId, TournamentRoundId = Guid.NewGuid(), RoundTemplateId = templateId, HomeTeamId = homeId, AwayTeamId = awayId, GroupName = "A", CourtLocation = "Court 0", ScheduledTime = DateTime.Now, CreatedBy = "test", UpdatedBy = "test" }
+        };
+        context.Matches.AddRange(matches);
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        var service = CreateMatchService(context);
+
+        var result = await service.GetTournamentScheduleAsync(tournamentId, divisionId);
+
+        Assert.Equal(new[] { matches[2].Id, matches[1].Id, matches[0].Id }, result.Select(m => m.Id));
+    }
+
+    private static MatchService CreateMatchService(ApplicationDbContext context)
+    {
+        var channel = new TournamentChannel(new Mock<ILogger<TournamentChannel>>().Object);
+        return new MatchService(context, channel, new Mock<ILogger<MatchService>>().Object);
+    }
 }

@@ -1,8 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using VolleyballRallyManager.Lib.Data;
 using VolleyballRallyManager.Lib.Models;
+using VolleyballRallyManager.Lib.Services;
 
 namespace VolleyballRallyManager.App.Areas.Admin.Controllers
 {
@@ -10,12 +9,12 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
     [Authorize]
     public class UpdatesController : Controller
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IMatchService _matchService;
         private readonly ILogger<UpdatesController> _logger;
 
-        public UpdatesController(ApplicationDbContext context, ILogger<UpdatesController> logger)
+        public UpdatesController(IMatchService matchService, ILogger<UpdatesController> logger)
         {
-            _context = context;
+            _matchService = matchService;
             _logger = logger;
         }
 
@@ -24,19 +23,7 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
         {
             try
             {
-                var updates = await _context.MatchUpdates
-                    .Include(m => m.Match)
-                        .ThenInclude(m => m!.HomeTeam)
-                    .Include(m => m.Match)
-                        .ThenInclude(m => m!.AwayTeam)
-                    .Include(m => m.Match)
-                        .ThenInclude(m => m!.Round)
-                    .Include(m => m.Match)
-                        .ThenInclude(m => m!.Division)
-                    .OrderByDescending(m => m.CreatedAt)
-                    .Take(100)
-                    .AsNoTracking()
-                    .ToListAsync();
+                var updates = await _matchService.GetRecentUpdatesAsync();
                 
                 return View(updates);
             }
@@ -56,8 +43,7 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
                 return NotFound();
             }
 
-            var matchUpdate = await _context.MatchUpdates
-                .FirstOrDefaultAsync(m => m.Id == id);
+            var matchUpdate = await _matchService.GetMatchUpdateAsync(id.Value);
             if (matchUpdate == null)
             {
                 return NotFound();
@@ -75,7 +61,7 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
                 return NotFound();
             }
 
-            var matchUpdate = await _context.MatchUpdates.FindAsync(id);
+            var matchUpdate = await _matchService.GetMatchUpdateAsync(id.Value);
             if (matchUpdate == null)
             {
                 return NotFound();
@@ -99,12 +85,12 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
             {
                 try
                 {
-                    _context.Update(matchUpdate);
-                    await _context.SaveChangesAsync();
+                    var updated = await _matchService.UpdateMatchUpdateAsync(matchUpdate);
+                    if (updated == null) return NotFound();
                 }
                 catch (DbUpdateConcurrencyException)
                 {
-                    if (!UpdateExists(matchUpdate.Id))
+                    if (await _matchService.GetMatchUpdateAsync(matchUpdate.Id) == null)
                     {
                         return NotFound();
                     }
@@ -126,8 +112,7 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
                 return NotFound();
             }
 
-            var matchUpdate = await _context.MatchUpdates
-                .FirstOrDefaultAsync(m => m.Id == id);
+            var matchUpdate = await _matchService.GetMatchUpdateAsync(id.Value);
             if (matchUpdate == null)
             {
                 return NotFound();
@@ -141,19 +126,9 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(Guid id)
         {
-            var matchUpdate = await _context.MatchUpdates.FindAsync(id);
-            if (matchUpdate != null)
-            {
-                _context.MatchUpdates.Remove(matchUpdate);
-            }
-
-            await _context.SaveChangesAsync();
+            await _matchService.DeleteMatchUpdateAsync(id);
             return RedirectToAction(nameof(Index));
         }
 
-        private bool UpdateExists(Guid id)
-        {
-            return _context.MatchUpdates.Any(e => e.Id == id);
-        }
     }
 }
