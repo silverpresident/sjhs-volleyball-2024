@@ -154,4 +154,19 @@ public class AnnouncementsMcpTools : McpToolBase
         if (!Guid.TryParse(announcementId, out var id)) return McpJson.Error("announcementId must be a GUID.");
         return McpJson.Success(new { success = await _announcementService.DeleteAnnouncementAsync(id) });
     }
+
+    [McpServerTool]
+    [Description("Updates announcement content and queue settings.")]
+    public async Task<string> UpdateAnnouncementAsync(string announcementId, string title, string content, string priority = "Info", string? tag = null, int repeatCount = 1)
+    {
+        RequireRole("Administrator", "Announcer");
+        if (!Guid.TryParse(announcementId, out var id)) return McpJson.Error("announcementId must be a GUID.");
+        if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(content) || repeatCount < 0) return McpJson.Error("title and content are required and repeatCount cannot be negative.");
+        if (!Enum.TryParse<AnnouncementPriority>(priority, true, out var parsed)) return McpJson.Error("priority must be Routine, Info, or Urgent.");
+        var item = await _announcementService.GetAnnouncementByIdAsync(id);
+        if (item == null) return McpJson.Error("Announcement not found.");
+        item.Title = title.Trim(); item.Content = content; item.Priority = parsed; item.Tag = tag; item.RemainingRepeatCount = repeatCount; item.UpdatedBy = CurrentUserId; item.UpdatedAt = DateTime.Now;
+        var updated = await _announcementService.UpdateAnnouncementAsync(item);
+        return McpJson.Success(new { updated.Id, updated.Title, updated.Priority, updated.Tag, updated.RemainingRepeatCount });
+    }
 }

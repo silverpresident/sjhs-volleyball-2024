@@ -218,4 +218,25 @@ public class MatchesMcpTools : McpToolBase
         var set = await _matchService.UpdateSetScoreAsync(id, setNumber, homeScore, awayScore, CurrentUserId);
         return McpJson.Success(new { set.Id, set.SetNumber, set.HomeTeamScore, set.AwayTeamScore });
     }
+
+    [McpServerTool]
+    [Description("Creates a match in an existing tournament round.")]
+    public async Task<string> CreateMatchAsync(string tournamentRoundId, string roundTemplateId, string homeTeamId, string awayTeamId, DateTime scheduledTime, string courtLocation = "Unassigned", string groupName = "")
+    {
+        RequireRole("Administrator", "Judge");
+        if (!Guid.TryParse(tournamentRoundId, out var round) || !Guid.TryParse(roundTemplateId, out var template) || !Guid.TryParse(homeTeamId, out var home) || !Guid.TryParse(awayTeamId, out var away)) return McpJson.Error("All IDs must be GUIDs.");
+        if (home == away) return McpJson.Error("Home and away teams must be different.");
+        var match = new VolleyballRallyManager.Lib.Models.Match { TournamentRoundId = round, RoundTemplateId = template, HomeTeamId = home, AwayTeamId = away, ScheduledTime = scheduledTime, CourtLocation = string.IsNullOrWhiteSpace(courtLocation) ? "Unassigned" : courtLocation.Trim(), GroupName = groupName ?? string.Empty, CreatedBy = CurrentUserId };
+        var created = await _matchService.CreateMatchAsync(match);
+        return McpJson.Success(new { created.Id, created.MatchNumber, created.HomeTeamId, created.AwayTeamId, created.ScheduledTime });
+    }
+
+    [McpServerTool]
+    [Description("Deletes a match by GUID.")]
+    public async Task<string> DeleteMatchAsync(string matchId)
+    {
+        RequireRole("Administrator");
+        if (!Guid.TryParse(matchId, out var id)) return McpJson.Error("matchId must be a GUID.");
+        return McpJson.Success(new { matchId = id, deleted = await _matchService.DeleteMatchAsync(id) });
+    }
 }

@@ -132,4 +132,47 @@ public class ChatMcpTools : McpToolBase
             return McpJson.Error("You do not have access to this chat room.");
         return McpJson.Success(new { roomId = id, count = await _chatService.GetUnreadCountAsync(id, CurrentUserId) });
     }
+
+    [McpServerTool]
+    [Description("Retrieves older messages from an accessible chat room.")]
+    public async Task<string> GetOlderChatMessagesAsync(string roomId, DateTime beforeTimestamp, int count = 50)
+    {
+        RequireAuthenticated();
+        if (!Guid.TryParse(roomId, out var id)) return McpJson.Error("roomId must be a GUID.");
+        if (!await _chatService.CanUserAccessRoomAsync(id, CurrentUserId, CurrentPrincipal.Claims.Where(c => c.Type == System.Security.Claims.ClaimTypes.Role).Select(c => c.Value))) return McpJson.Error("You do not have access to this chat room.");
+        count = Math.Clamp(count, 1, 50);
+        var messages = await _chatService.GetMessagesPaginatedAsync(id, beforeTimestamp, count);
+        return McpJson.Success(messages.Select(m => new { m.Id, m.ChatRoomId, m.SenderId, m.SenderName, m.Content, m.Timestamp }));
+    }
+
+    [McpServerTool]
+    [Description("Creates a chat room owned by the authenticated user.")]
+    public async Task<string> CreateChatRoomAsync(string name, string? description = null, string roomType = "Public", string? requiredRole = null)
+    {
+        RequireRole("Administrator");
+        if (string.IsNullOrWhiteSpace(name)) return McpJson.Error("name is required.");
+        if (!Enum.TryParse<VolleyballRallyManager.Lib.Models.ChatRoomType>(roomType, true, out var type)) return McpJson.Error("roomType is invalid.");
+        var room = await _chatService.CreateRoomAsync(name.Trim(), description, type, requiredRole, CurrentUserId);
+        return McpJson.Success(new { room.Id, room.Name, room.RoomType });
+    }
+
+    [McpServerTool]
+    [Description("Adds a user to a chat room. Administrator access is required.")]
+    public async Task<string> AddChatRoomMemberAsync(string roomId, string userId, bool isRoomAdmin = false)
+    {
+        RequireRole("Administrator");
+        if (!Guid.TryParse(roomId, out var id)) return McpJson.Error("roomId must be a GUID.");
+        var added = await _chatService.AddUserToRoomAsync(id, userId, isRoomAdmin);
+        return McpJson.Success(new { roomId = id, userId, added });
+    }
+
+    [McpServerTool]
+    [Description("Removes a user from a chat room. Administrator access is required.")]
+    public async Task<string> RemoveChatRoomMemberAsync(string roomId, string userId)
+    {
+        RequireRole("Administrator");
+        if (!Guid.TryParse(roomId, out var id)) return McpJson.Error("roomId must be a GUID.");
+        var removed = await _chatService.RemoveUserFromRoomAsync(id, userId);
+        return McpJson.Success(new { roomId = id, userId, removed });
+    }
 }

@@ -154,4 +154,14 @@ public class BulletinsMcpTools : McpToolBase
         var bulletin = await _bulletinService.GetBulletinByIdAsync(id);
         return bulletin == null ? McpJson.Error("Bulletin not found.") : McpJson.Success(new { bulletin.Id, bulletin.Content, bulletin.RenderedContent, bulletin.Priority, bulletin.IsVisible });
     }
+
+    [McpServerTool]
+    [Description("Gets the most recently created bulletins.")]
+    public async Task<string> GetRecentBulletinsAsync(int count = 10)
+    {
+        RequireAuthenticated();
+        count = Math.Clamp(count, 1, 50);
+        var items = await _bulletinService.GetRecentAsync(count);
+        return McpJson.Success(items.Select(b => new { b.Id, b.Content, b.RenderedContent, b.Priority, b.IsVisible, b.CreatedAt }));
+    }
 }
