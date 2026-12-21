@@ -69,6 +69,14 @@ app.MapGet("/.well-known/oauth-protected-resource", (HttpRequest request) => Res
     scopes_supported = new[] { "mcp" }
 })).AllowAnonymous();
 
+app.MapGet("/.well-known/oauth-protected-resource/mcp", (HttpRequest request) => Results.Json(new
+{
+    resource = $"{request.Scheme}://{request.Host}/mcp",
+    authorization_servers = new[] { $"{request.Scheme}://{request.Host}" },
+    bearer_methods_supported = new[] { "header" },
+    scopes_supported = new[] { "mcp" }
+})).AllowAnonymous();
+
 app.MapGet("/.well-known/oauth-authorization-server", (HttpRequest request) => Results.Json(new
 {
     issuer = $"{request.Scheme}://{request.Host}",

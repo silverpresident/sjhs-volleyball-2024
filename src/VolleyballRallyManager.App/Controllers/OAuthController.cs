@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -31,11 +32,14 @@ public sealed class OAuthController : ControllerBase
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] ClientRegistration request, CancellationToken cancellationToken)
     {
-        if (request.RedirectUris is not { Length: > 0 } || request.RedirectUris.Any(uri => !Uri.TryCreate(uri, UriKind.Absolute, out _)))
+        if (request.RedirectUris is not { Length: > 0 } || request.RedirectUris.Any(uri => !IsValidRedirectUri(uri)) ||
+            request.GrantTypes?.Any(value => value != "authorization_code") == true ||
+            request.ResponseTypes?.Any(value => value != "code") == true ||
+            request.TokenEndpointAuthMethod is not (null or "none"))
             return BadRequest(new { error = "invalid_redirect_uri" });
 
         var id = await _oauthFlowService.RegisterClientAsync(request.RedirectUris, cancellationToken);
-        return Ok(new { client_id = id, redirect_uris = request.RedirectUris, token_endpoint_auth_method = "none", grant_types = new[] { "authorization_code" }, response_types = new[] { "code" } });
+        return StatusCode(StatusCodes.Status201Created, new { client_id = id, client_name = request.ClientName, redirect_uris = request.RedirectUris, token_endpoint_auth_method = "none", grant_types = new[] { "authorization_code" }, response_types = new[] { "code" } });
     }
 
     [AllowAnonymous]
@@ -83,11 +87,28 @@ public sealed class OAuthController : ControllerBase
         var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, user.Id), new(ClaimTypes.Name, user.UserName ?? user.Email ?? user.Id) };
         claims.AddRange((await _userManager.GetRolesAsync(user)).Select(role => new Claim(ClaimTypes.Role, role)));
         var secret = _configuration["Jwt:SecretKey"] ?? throw new InvalidOperationException("Jwt:SecretKey must be configured.");
-        var token = new JwtSecurityToken(_configuration["Jwt:Issuer"], _configuration["Jwt:Audience"], claims,
+        var resourceAudience = resource ?? $"{Request.Scheme}://{Request.Host}/mcp";
+        if (!string.Equals(resourceAudience, $"{Request.Scheme}://{Request.Host}/mcp", StringComparison.Ordinal))
+            return BadRequest(new { error = "invalid_target" });
+        var token = new JwtSecurityToken(_configuration["Jwt:Issuer"], resourceAudience, claims,
             expires: DateTime.Now.AddHours(1), signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret)), SecurityAlgorithms.HmacSha256));
         _logger.LogInformation("Issued MCP access token for user {UserId}", user.Id);
         return Ok(new { access_token = new JwtSecurityTokenHandler().WriteToken(token), token_type = "Bearer", expires_in = 3600, scope = "mcp" });
     }
 
-    public sealed record ClientRegistration(string[] RedirectUris);
+    private static bool IsValidRedirectUri(string value)
+    {
+        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri)) return false;
+        if (uri.Scheme == Uri.UriSchemeHttps) return true;
+        return uri.Scheme == Uri.UriSchemeHttp &&
+            (uri.Host.Equals("127.0.0.1", StringComparison.OrdinalIgnoreCase) || uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase)) &&
+            !uri.IsDefaultPort;
+    }
+
+    public sealed record ClientRegistration(
+        [property: JsonPropertyName("client_name")] string? ClientName,
+        [property: JsonPropertyName("redirect_uris")] string[] RedirectUris,
+        [property: JsonPropertyName("grant_types")] string[]? GrantTypes,
+        [property: JsonPropertyName("response_types")] string[]? ResponseTypes,
+        [property: JsonPropertyName("token_endpoint_auth_method")] string? TokenEndpointAuthMethod);
 }

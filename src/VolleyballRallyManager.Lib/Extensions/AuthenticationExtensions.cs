@@ -1,9 +1,11 @@
 using System.Text;
+using System.IdentityModel.Tokens.Jwt;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -76,6 +78,18 @@ namespace VolleyballRallyManager.Lib.Extensions
                 options.Cookie.HttpOnly = true;
                 options.Cookie.SecurePolicy = Microsoft.AspNetCore.Http.CookieSecurePolicy.Always;
                 options.Cookie.SameSite = Microsoft.AspNetCore.Http.SameSiteMode.Lax;
+                options.Events.OnRedirectToLogin = context =>
+                {
+                    if (context.Request.Path.StartsWithSegments("/mcp") || context.Request.Path.StartsWithSegments("/oauth/token") || context.Request.Path.StartsWithSegments("/oauth/register"))
+                    {
+                        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                        var metadata = $"{context.Request.Scheme}://{context.Request.Host}/.well-known/oauth-protected-resource";
+                        context.Response.Headers.WWWAuthenticate = $"Bearer resource_metadata=\"{metadata}\", scope=\"mcp\"";
+                        return Task.CompletedTask;
+                    }
+                    context.Response.Redirect(context.RedirectUri);
+                    return Task.CompletedTask;
+                };
             });
 
             var jwtSecret = configuration["Jwt:SecretKey"] ?? "SuperSecretKeyForStJagoVolleyballRallyManager2025_MCP_OAuth2TokenKey!";
@@ -88,7 +102,7 @@ namespace VolleyballRallyManager.Lib.Extensions
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidateIssuer = true,
-                    ValidateAudience = true,
+                    ValidateAudience = false,
                     ValidateLifetime = true,
                     ValidateIssuerSigningKey = true,
                     ValidIssuer = jwtIssuer,
@@ -97,6 +111,14 @@ namespace VolleyballRallyManager.Lib.Extensions
                 };
                 options.Events = new JwtBearerEvents
                 {
+                    OnTokenValidated = context =>
+                    {
+                        var audiences = (context.SecurityToken as JwtSecurityToken)?.Audiences.ToArray() ?? Array.Empty<string>();
+                        var resource = $"{context.Request.Scheme}://{context.Request.Host}/mcp";
+                        if (!audiences.Contains(resource, StringComparer.Ordinal) && !audiences.Contains(jwtAudience, StringComparer.Ordinal))
+                            context.Fail("The access token audience is invalid.");
+                        return Task.CompletedTask;
+                    },
                     OnChallenge = context =>
                     {
                         context.HandleResponse();

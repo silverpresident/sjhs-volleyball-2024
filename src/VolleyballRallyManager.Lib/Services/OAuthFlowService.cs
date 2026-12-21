@@ -38,7 +38,7 @@ public sealed class OAuthFlowService : IOAuthFlowService
             .Select(client => client.RedirectUrisJson)
             .SingleOrDefaultAsync(cancellationToken);
         return registeredUris is not null &&
-            (JsonSerializer.Deserialize<string[]>(registeredUris)?.Contains(redirectUri, StringComparer.Ordinal) ?? false);
+            (JsonSerializer.Deserialize<string[]>(registeredUris)?.Any(uri => RedirectUriMatches(uri, redirectUri)) ?? false);
     }
 
     /// <inheritdoc />
@@ -77,6 +77,18 @@ public sealed class OAuthFlowService : IOAuthFlowService
     }
 
     private static string Hash(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
+
+    private static bool RedirectUriMatches(string registered, string requested)
+    {
+        if (string.Equals(registered, requested, StringComparison.Ordinal)) return true;
+        if (!Uri.TryCreate(registered, UriKind.Absolute, out var expected) || !Uri.TryCreate(requested, UriKind.Absolute, out var actual)) return false;
+        var isLoopback = expected.Scheme == Uri.UriSchemeHttp &&
+            (expected.Host.Equals("127.0.0.1", StringComparison.OrdinalIgnoreCase) || expected.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase));
+        return isLoopback && actual.Scheme == expected.Scheme &&
+            actual.Host.Equals(expected.Host, StringComparison.OrdinalIgnoreCase) &&
+            actual.Port > 0 && expected.Port > 0 && actual.AbsolutePath == expected.AbsolutePath &&
+            actual.Query == expected.Query && actual.Fragment == expected.Fragment;
+    }
 
     private static string Base64UrlEncode(byte[] value) => Convert.ToBase64String(value).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 }
