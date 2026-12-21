@@ -42,7 +42,7 @@ public class ChatMcpTools : McpToolBase
             r.CreatedAt
         });
 
-        return System.Text.Json.JsonSerializer.Serialize(result);
+        return McpJson.Success(result);
     }
 
     [McpServerTool]
@@ -55,7 +55,7 @@ public class ChatMcpTools : McpToolBase
 
         if (!Guid.TryParse(roomId, out var rGuid))
         {
-            return System.Text.Json.JsonSerializer.Serialize(new { error = "Invalid chat room GUID format." });
+            return McpJson.Error("Invalid chat room GUID format.");
         }
 
         if (!await _chatService.CanUserAccessRoomAsync(rGuid, CurrentUserId, CurrentPrincipal.Claims.Where(c => c.Type == System.Security.Claims.ClaimTypes.Role).Select(c => c.Value)))
@@ -73,7 +73,7 @@ public class ChatMcpTools : McpToolBase
             m.IsRead
         });
 
-        return System.Text.Json.JsonSerializer.Serialize(result);
+        return McpJson.Success(result);
     }
 
     [McpServerTool]
@@ -82,18 +82,18 @@ public class ChatMcpTools : McpToolBase
         [Description("Chat Room GUID.")] string roomId,
         [Description("Message text content.")] string content)
     {
-        var currentUser = CurrentUserName;
+        var currentUser = CurrentUserId;
         _logger.LogInformation("MCP Tool send_chat_message invoked by user {User} in room {RoomId}", currentUser, roomId);
 
         if (!Guid.TryParse(roomId, out var rGuid))
         {
-            return System.Text.Json.JsonSerializer.Serialize(new { error = "Invalid chat room GUID format." });
+            return McpJson.Error("Invalid chat room GUID format.");
         }
 
         if (!await _chatService.CanUserAccessRoomAsync(rGuid, CurrentUserId, CurrentPrincipal.Claims.Where(c => c.Type == System.Security.Claims.ClaimTypes.Role).Select(c => c.Value)))
             return McpJson.Error("You do not have access to this chat room.");
         var message = await _chatService.SendMessageAsync(rGuid, CurrentUserId, CurrentUserName, content);
-        return System.Text.Json.JsonSerializer.Serialize(new
+        return McpJson.Success(new
         {
             success = message != null,
             messageId = message?.Id,

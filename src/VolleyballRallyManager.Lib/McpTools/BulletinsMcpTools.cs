@@ -41,7 +41,7 @@ public class BulletinsMcpTools : McpToolBase
             b.IsVisible
         });
 
-        return System.Text.Json.JsonSerializer.Serialize(result);
+        return McpJson.Success(result);
     }
 
     [McpServerTool]
@@ -50,13 +50,11 @@ public class BulletinsMcpTools : McpToolBase
         [Description("Markdown content of the bulletin.")] string content,
         [Description("Priority level (Routine, Info, High, Urgent).")] string priority = "Info")
     {
-        var currentUser = CurrentUserName;
+        RequireRole("Administrator", "Announcer");
+        var currentUser = CurrentUserId;
         _logger.LogInformation("MCP Tool create_bulletin invoked by user {User}", currentUser);
 
-        if (!Enum.TryParse<BulletinPriority>(priority, true, out var prioEnum))
-        {
-            prioEnum = BulletinPriority.Info;
-        }
+        if (!Enum.TryParse<BulletinPriority>(priority, true, out var prioEnum)) return McpJson.Error("priority is not a supported bulletin priority.");
 
         var bulletin = new Bulletin
         {
@@ -69,7 +67,7 @@ public class BulletinsMcpTools : McpToolBase
         };
 
         var created = await _bulletinService.CreateBulletinAsync(bulletin);
-        return System.Text.Json.JsonSerializer.Serialize(new
+        return McpJson.Success(new
         {
             success = created != null,
             bulletinId = created?.Id,
@@ -85,24 +83,23 @@ public class BulletinsMcpTools : McpToolBase
         [Description("Priority level (Routine, Info, High, Urgent).")] string priority = "Info",
         [Description("Whether the bulletin is visible.")] bool isVisible = true)
     {
-        var currentUser = CurrentUserName;
+        RequireRole("Administrator", "Announcer");
+        var currentUser = CurrentUserId;
         _logger.LogInformation("MCP Tool update_bulletin invoked by user {User} for {BulletinId}", currentUser, bulletinId);
 
         if (!Guid.TryParse(bulletinId, out var id))
         {
-            return System.Text.Json.JsonSerializer.Serialize(new { error = "Invalid bulletin GUID format." });
+            return McpJson.Error("Invalid bulletin GUID format.");
         }
 
         var bulletin = await _bulletinService.GetBulletinByIdAsync(id);
         if (bulletin == null)
         {
-            return System.Text.Json.JsonSerializer.Serialize(new { error = "Bulletin not found." });
+            return McpJson.Error("Bulletin not found.");
         }
 
-        if (Enum.TryParse<BulletinPriority>(priority, true, out var prioEnum))
-        {
-            bulletin.Priority = prioEnum;
-        }
+        if (!Enum.TryParse<BulletinPriority>(priority, true, out var prioEnum)) return McpJson.Error("priority is not a supported bulletin priority.");
+        bulletin.Priority = prioEnum;
 
         bulletin.Content = content;
         bulletin.IsVisible = isVisible;
@@ -110,7 +107,7 @@ public class BulletinsMcpTools : McpToolBase
         bulletin.UpdatedAt = DateTime.Now;
 
         var updated = await _bulletinService.UpdateBulletinAsync(bulletin);
-        return System.Text.Json.JsonSerializer.Serialize(new
+        return McpJson.Success(new
         {
             success = updated != null,
             message = updated != null ? "Bulletin updated successfully." : "Failed to update bulletin."
@@ -122,15 +119,16 @@ public class BulletinsMcpTools : McpToolBase
     public async Task<string> DeleteBulletinAsync(
         [Description("Bulletin GUID to delete.")] string bulletinId)
     {
+        RequireRole("Administrator", "Announcer");
         _logger.LogInformation("MCP Tool delete_bulletin invoked by user {User} for {BulletinId}", CurrentUserName, bulletinId);
 
         if (!Guid.TryParse(bulletinId, out var id))
         {
-            return System.Text.Json.JsonSerializer.Serialize(new { error = "Invalid bulletin GUID format." });
+            return McpJson.Error("Invalid bulletin GUID format.");
         }
 
         var result = await _bulletinService.DeleteBulletinAsync(id);
-        return System.Text.Json.JsonSerializer.Serialize(new
+        return McpJson.Success(new
         {
             success = result,
             message = result ? "Bulletin deleted successfully." : "Failed to delete bulletin."

@@ -47,7 +47,7 @@ public class MatchesMcpTools : McpToolBase
             m.ScheduledTime
         });
 
-        return System.Text.Json.JsonSerializer.Serialize(resultList);
+        return McpJson.Success(resultList);
     }
 
     [McpServerTool]
@@ -59,16 +59,16 @@ public class MatchesMcpTools : McpToolBase
 
         if (!Guid.TryParse(matchId, out var id))
         {
-            return System.Text.Json.JsonSerializer.Serialize(new { error = "Invalid match GUID format." });
+            return McpJson.Error("Invalid match GUID format.");
         }
 
         var match = await _matchService.GetMatchAsync(id);
         if (match == null)
         {
-            return System.Text.Json.JsonSerializer.Serialize(new { error = "Match not found." });
+            return McpJson.Error("Match not found.");
         }
 
-        return System.Text.Json.JsonSerializer.Serialize(new
+        return McpJson.Success(new
         {
             match.Id,
             match.MatchNumber,
@@ -91,16 +91,17 @@ public class MatchesMcpTools : McpToolBase
         [Description("Score for the Home Team.")] int homeScore,
         [Description("Score for the Away Team.")] int awayScore)
     {
-        var currentUser = CurrentUserName;
+        RequireRole("Administrator", "Judge", "Referee", "Scorekeeper");
+        var currentUser = CurrentUserId;
         _logger.LogInformation("MCP Tool update_match_score invoked by user {User} for match {MatchId}", currentUser, matchId);
 
         if (!Guid.TryParse(matchId, out var id))
         {
-            return System.Text.Json.JsonSerializer.Serialize(new { error = "Invalid match GUID format." });
+            return McpJson.Error("Invalid match GUID format.");
         }
 
         var match = await _matchService.UpdateMatchScoreAsync(id, homeScore, awayScore, currentUser);
-        return System.Text.Json.JsonSerializer.Serialize(new
+        return McpJson.Success(new
         {
             success = match != null,
             message = match != null ? "Match score updated successfully." : "Failed to update match score."
@@ -113,16 +114,17 @@ public class MatchesMcpTools : McpToolBase
         [Description("The unique GUID of the match.")] string matchId,
         [Description("Court location name or number.")] string courtLocation)
     {
-        var currentUser = CurrentUserName;
+        RequireRole("Administrator", "Judge");
+        var currentUser = CurrentUserId;
         _logger.LogInformation("MCP Tool assign_court invoked by user {User} for match {MatchId}", currentUser, matchId);
 
         if (!Guid.TryParse(matchId, out var id))
         {
-            return System.Text.Json.JsonSerializer.Serialize(new { error = "Invalid match GUID format." });
+            return McpJson.Error("Invalid match GUID format.");
         }
 
         var match = await _matchService.UpdateLocationAsync(id, courtLocation, currentUser);
-        return System.Text.Json.JsonSerializer.Serialize(new
+        return McpJson.Success(new
         {
             success = match != null,
             message = match != null ? "Court location updated successfully." : "Failed to update court location."
@@ -134,16 +136,17 @@ public class MatchesMcpTools : McpToolBase
     public async Task<string> DisputeMatchAsync(
         [Description("The unique GUID of the match.")] string matchId)
     {
-        var currentUser = CurrentUserName;
+        RequireRole("Administrator", "Judge", "Referee", "Scorekeeper");
+        var currentUser = CurrentUserId;
         _logger.LogInformation("MCP Tool dispute_match invoked by user {User} for match {MatchId}", currentUser, matchId);
 
         if (!Guid.TryParse(matchId, out var id))
         {
-            return System.Text.Json.JsonSerializer.Serialize(new { error = "Invalid match GUID format." });
+            return McpJson.Error("Invalid match GUID format.");
         }
 
         var match = await _matchService.RaiseDisputeAsync(id, currentUser);
-        return System.Text.Json.JsonSerializer.Serialize(new
+        return McpJson.Success(new
         {
             success = match != null,
             message = match != null ? "Match dispute registered." : "Failed to register dispute."

@@ -40,7 +40,7 @@ public class TeamsMcpTools : McpToolBase
             t.Color,
             t.LogoUrl
         });
-        return System.Text.Json.JsonSerializer.Serialize(resultList);
+        return McpJson.Success(resultList);
     }
 
     [McpServerTool]
@@ -51,16 +51,16 @@ public class TeamsMcpTools : McpToolBase
         _logger.LogInformation("MCP Tool get_team_by_id invoked for {TeamId} by user {User}", teamId, CurrentUserName);
         if (!Guid.TryParse(teamId, out var id))
         {
-            return System.Text.Json.JsonSerializer.Serialize(new { error = "Invalid team GUID format." });
+            return McpJson.Error("Invalid team GUID format.");
         }
 
         var team = await _teamService.GetTeamAsync(id);
         if (team == null)
         {
-            return System.Text.Json.JsonSerializer.Serialize(new { error = "Team not found." });
+            return McpJson.Error("Team not found.");
         }
 
-        return System.Text.Json.JsonSerializer.Serialize(new
+        return McpJson.Success(new
         {
             team.Id,
             team.Name,
@@ -78,7 +78,8 @@ public class TeamsMcpTools : McpToolBase
         [Description("Team color.")] string color = "Green/Gold",
         [Description("Optional Logo URL.")] string? logoUrl = null)
     {
-        var currentUser = CurrentUserName;
+        RequireRole("Administrator");
+        var currentUser = CurrentUserId;
         _logger.LogInformation("MCP Tool create_team invoked by user {User} for team {Name}", currentUser, name);
 
         var team = new Team
@@ -93,7 +94,7 @@ public class TeamsMcpTools : McpToolBase
         };
 
         var created = await _teamService.CreateTeamAsync(team);
-        return System.Text.Json.JsonSerializer.Serialize(new
+        return McpJson.Success(new
         {
             success = created != null,
             teamId = created?.Id,
@@ -109,18 +110,19 @@ public class TeamsMcpTools : McpToolBase
         [Description("New school name.")] string school,
         [Description("New team color.")] string color)
     {
-        var currentUser = CurrentUserName;
+        RequireRole("Administrator");
+        var currentUser = CurrentUserId;
         _logger.LogInformation("MCP Tool update_team invoked by user {User} for team {TeamId}", currentUser, teamId);
 
         if (!Guid.TryParse(teamId, out var id))
         {
-            return System.Text.Json.JsonSerializer.Serialize(new { error = "Invalid team GUID format." });
+            return McpJson.Error("Invalid team GUID format.");
         }
 
         var team = await _teamService.GetTeamAsync(id);
         if (team == null)
         {
-            return System.Text.Json.JsonSerializer.Serialize(new { error = "Team not found." });
+            return McpJson.Error("Team not found.");
         }
 
         team.Name = name;
@@ -130,7 +132,7 @@ public class TeamsMcpTools : McpToolBase
         team.UpdatedAt = DateTime.Now;
 
         var updated = await _teamService.UpdateTeamAsync(team);
-        return System.Text.Json.JsonSerializer.Serialize(new
+        return McpJson.Success(new
         {
             success = updated != null,
             teamId = updated?.Id,
@@ -143,14 +145,15 @@ public class TeamsMcpTools : McpToolBase
     public async Task<string> DeleteTeamAsync(
         [Description("The unique GUID of the team to delete.")] string teamId)
     {
+        RequireRole("Administrator");
         _logger.LogInformation("MCP Tool delete_team invoked for {TeamId} by user {User}", teamId, CurrentUserName);
         if (!Guid.TryParse(teamId, out var id))
         {
-            return System.Text.Json.JsonSerializer.Serialize(new { error = "Invalid team GUID format." });
+            return McpJson.Error("Invalid team GUID format.");
         }
 
         var result = await _teamService.DeleteTeamAsync(id);
-        return System.Text.Json.JsonSerializer.Serialize(new
+        return McpJson.Success(new
         {
             success = result,
             message = result ? "Team deleted successfully." : "Failed to delete team."

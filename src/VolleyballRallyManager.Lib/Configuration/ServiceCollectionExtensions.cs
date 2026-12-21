@@ -66,7 +66,9 @@ public static class ServiceCollectionExtensions
             .WithTools<TournamentRoundsMcpTools>()
             .WithTools<AnnouncementsMcpTools>()
             .WithTools<BulletinsMcpTools>()
-            .WithTools<ChatMcpTools>();
+            .WithTools<ChatMcpTools>()
+            .WithTools<TournamentsMcpTools>()
+            .WithTools<UserManagementMcpTools>();
 
         // Scoring Channel and Workers
         services.AddSingleton<ScoringChannel>();

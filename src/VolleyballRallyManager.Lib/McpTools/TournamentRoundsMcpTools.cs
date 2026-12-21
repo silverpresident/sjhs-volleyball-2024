@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Server;
+using VolleyballRallyManager.Lib.Models;
 using VolleyballRallyManager.Lib.Services;
 
 namespace VolleyballRallyManager.Lib.McpTools;
@@ -34,10 +35,12 @@ public class TournamentRoundsMcpTools : McpToolBase
 
         if (!Guid.TryParse(tournamentId, out var tourneyGuid))
         {
-            return System.Text.Json.JsonSerializer.Serialize(new { error = "Invalid tournament GUID format." });
+            return McpJson.Error("Invalid tournament GUID format.");
         }
 
         Guid? divGuid = null;
+        if (!string.IsNullOrEmpty(divisionId) && !Guid.TryParse(divisionId, out _))
+            return McpJson.Error("divisionId must be a GUID when supplied.");
         if (!string.IsNullOrEmpty(divisionId) && Guid.TryParse(divisionId, out var dGuid))
         {
             divGuid = dGuid;
@@ -54,7 +57,7 @@ public class TournamentRoundsMcpTools : McpToolBase
             r.AdvancingTeamSelectionStrategy
         });
 
-        return System.Text.Json.JsonSerializer.Serialize(result);
+        return McpJson.Success(result);
     }
 
     [McpServerTool]
@@ -66,16 +69,16 @@ public class TournamentRoundsMcpTools : McpToolBase
 
         if (!Guid.TryParse(roundId, out var rGuid))
         {
-            return System.Text.Json.JsonSerializer.Serialize(new { error = "Invalid round GUID format." });
+            return McpJson.Error("Invalid round GUID format.");
         }
 
         var round = await _tournamentRoundService.GetTournamentRoundByIdAsync(rGuid);
         if (round == null)
         {
-            return System.Text.Json.JsonSerializer.Serialize(new { error = "Tournament round not found." });
+            return McpJson.Error("Tournament round not found.");
         }
 
-        return System.Text.Json.JsonSerializer.Serialize(new
+        return McpJson.Success(new
         {
             round.Id,
             round.TournamentId,
@@ -91,16 +94,16 @@ public class TournamentRoundsMcpTools : McpToolBase
     public async Task<string> FinalizeTournamentRoundAsync(
         [Description("Tournament Round GUID to finalize.")] string roundId)
     {
-        var currentUser = CurrentUserName;
+        var currentUser = CurrentUserId;
         _logger.LogInformation("MCP Tool finalize_tournament_round invoked by user {User} for round {RoundId}", currentUser, roundId);
 
         if (!Guid.TryParse(roundId, out var rGuid))
         {
-            return System.Text.Json.JsonSerializer.Serialize(new { error = "Invalid round GUID format." });
+            return McpJson.Error("Invalid round GUID format.");
         }
 
         var result = await _tournamentRoundService.FinalizeRoundAsync(rGuid, currentUser);
-        return System.Text.Json.JsonSerializer.Serialize(new
+        return McpJson.Success(new
         {
             success = result != null,
             message = result != null ? "Tournament round finalized successfully." : "Failed to finalize tournament round."
@@ -149,5 +152,29 @@ public class TournamentRoundsMcpTools : McpToolBase
         if (!Guid.TryParse(roundId, out var id)) return McpJson.Error("roundId must be a GUID.");
         var round = await _tournamentRoundService.UnfinalizeRoundAsync(id, CurrentUserName);
         return McpJson.Success(new { round.Id, round.IsFinished, round.IsLocked });
+    }
+
+    [McpServerTool]
+    [Description("Creates the first round for a tournament division using the supplied round template and strategies.")]
+    public async Task<string> CreateFirstTournamentRoundAsync(string tournamentId, string divisionId, string roundTemplateId, int advancingTeamsCount, string teamSelectionStrategy, string matchGenerationStrategy, string groupingStrategy, int groupingSize = 0)
+    {
+        RequireRole("Administrator", "Judge");
+        if (!Guid.TryParse(tournamentId, out var tournament) || !Guid.TryParse(divisionId, out var division) || !Guid.TryParse(roundTemplateId, out var template)) return McpJson.Error("All IDs must be GUIDs.");
+        if (!Enum.TryParse<TeamSelectionStrategy>(teamSelectionStrategy, true, out var selection) || !Enum.TryParse<MatchGenerationStrategy>(matchGenerationStrategy, true, out var generation) || !Enum.TryParse<GroupGenerationStrategy>(groupingStrategy, true, out var grouping)) return McpJson.Error("One or more round strategies are invalid.");
+        if (advancingTeamsCount < 0 || groupingSize < 0) return McpJson.Error("Team counts cannot be negative.");
+        var round = await _tournamentRoundService.CreateFirstRoundAsync(tournament, division, template, advancingTeamsCount, selection, generation, grouping, groupingSize, CurrentUserName);
+        return McpJson.Success(new { round.Id, round.TournamentId, round.DivisionId, round.RoundNumber, round.MatchGenerationStrategy, round.AdvancingTeamSelectionStrategy });
+    }
+
+    [McpServerTool]
+    [Description("Creates the next round after a completed tournament round.")]
+    public async Task<string> CreateNextTournamentRoundAsync(string tournamentId, string divisionId, string roundTemplateId, string previousRoundId, int qualifyingTeamsCount, string qualifyingSelectionStrategy, int advancingTeamsCount, string advancingSelectionStrategy, string matchGenerationStrategy, string groupingStrategy, int groupingSize = 0, bool isPlayoff = false)
+    {
+        RequireRole("Administrator", "Judge");
+        if (!Guid.TryParse(tournamentId, out var tournament) || !Guid.TryParse(divisionId, out var division) || !Guid.TryParse(roundTemplateId, out var template) || !Guid.TryParse(previousRoundId, out var previous)) return McpJson.Error("All IDs must be GUIDs.");
+        if (!Enum.TryParse<TeamSelectionStrategy>(qualifyingSelectionStrategy, true, out var qualifying) || !Enum.TryParse<TeamSelectionStrategy>(advancingSelectionStrategy, true, out var advancing) || !Enum.TryParse<MatchGenerationStrategy>(matchGenerationStrategy, true, out var generation) || !Enum.TryParse<GroupGenerationStrategy>(groupingStrategy, true, out var grouping)) return McpJson.Error("One or more round strategies are invalid.");
+        if (qualifyingTeamsCount < 0 || advancingTeamsCount < 0 || groupingSize < 0) return McpJson.Error("Team counts cannot be negative.");
+        var round = await _tournamentRoundService.CreateNextRoundAsync(tournament, division, template, previous, qualifyingTeamsCount, qualifying, advancingTeamsCount, advancing, generation, grouping, groupingSize, isPlayoff, CurrentUserName);
+        return McpJson.Success(new { round.Id, round.TournamentId, round.DivisionId, round.RoundNumber, round.MatchGenerationStrategy, round.AdvancingTeamSelectionStrategy });
     }
 }

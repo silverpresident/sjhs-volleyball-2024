@@ -45,7 +45,7 @@ public class AnnouncementsMcpTools : McpToolBase
             a.Tag
         });
 
-        return System.Text.Json.JsonSerializer.Serialize(result);
+        return McpJson.Success(result);
     }
 
     [McpServerTool]
@@ -57,13 +57,11 @@ public class AnnouncementsMcpTools : McpToolBase
         [Description("Optional tag.")] string? tag = null,
         [Description("Repeat count.")] int repeatCount = 1)
     {
-        var currentUser = CurrentUserName;
+        RequireRole("Administrator", "Announcer");
+        var currentUser = CurrentUserId;
         _logger.LogInformation("MCP Tool create_announcement invoked by user {User}", currentUser);
 
-        if (!Enum.TryParse<AnnouncementPriority>(priority, true, out var prioEnum))
-        {
-            prioEnum = AnnouncementPriority.Info;
-        }
+        if (!Enum.TryParse<AnnouncementPriority>(priority, true, out var prioEnum)) return McpJson.Error("priority must be Routine, Info, or Urgent.");
 
         var announcement = new Announcement
         {
@@ -78,7 +76,7 @@ public class AnnouncementsMcpTools : McpToolBase
         };
 
         var created = await _announcementService.CreateAnnouncementAsync(announcement);
-        return System.Text.Json.JsonSerializer.Serialize(new
+        return McpJson.Success(new
         {
             success = created != null,
             announcementId = created?.Id,
@@ -91,16 +89,17 @@ public class AnnouncementsMcpTools : McpToolBase
     public async Task<string> CallAnnouncementAsync(
         [Description("Announcement GUID to call.")] string announcementId)
     {
-        var currentUser = CurrentUserName;
+        RequireRole("Administrator", "Announcer");
+        var currentUser = CurrentUserId;
         _logger.LogInformation("MCP Tool call_announcement invoked by user {User} for {AnnouncementId}", currentUser, announcementId);
 
         if (!Guid.TryParse(announcementId, out var id))
         {
-            return System.Text.Json.JsonSerializer.Serialize(new { error = "Invalid announcement GUID format." });
+            return McpJson.Error("Invalid announcement GUID format.");
         }
 
         var result = await _announcementService.CallAnnouncementAsync(id);
-        return System.Text.Json.JsonSerializer.Serialize(new
+        return McpJson.Success(new
         {
             success = result != null,
             message = result != null ? "Announcement called successfully." : "Failed to call announcement."
@@ -144,7 +143,7 @@ public class AnnouncementsMcpTools : McpToolBase
         RequireRole("Administrator", "Announcer");
         if (!Guid.TryParse(announcementId, out var id)) return McpJson.Error("announcementId must be a GUID.");
         var history = await _announcementService.GetHistoryForAnnouncementAsync(id);
-        return McpJson.Success(history.Select(h => new { h.Id, h.AnnouncementId, h.CalledAt, h.CalledBy }));
+        return McpJson.Success(history.Select(h => new { h.Id, h.AnnouncementId, h.Timestamp, h.CreatedBy }));
     }
 
     [McpServerTool]
