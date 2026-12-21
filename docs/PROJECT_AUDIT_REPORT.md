@@ -1,5 +1,7 @@
 # ST JAGO Volleyball Rally Manager - Project Audit Report
 
+> Historical report dated December 15, 2025. Its test-project and project-health statements are outdated. Use [Project verification and test coverage](PROJECT_VERIFICATION.md) for the current build, test, and EF model check results. This historical report has not been comprehensively re-audited.
+
 **Date:** December 15, 2025
 **Auditor:** System Analysis
 **Scope:** Documentation, Code Quality, Standards Compliance

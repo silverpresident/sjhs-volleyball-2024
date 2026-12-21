@@ -34,11 +34,11 @@ public sealed class DivisionServiceTests
         context.Divisions.Add(division);
         var tournament = new Tournament { Name = "Test", TournamentDate = DateTime.Now };
         context.TournamentDivisions.Add(new TournamentDivision { TournamentId = tournament.Id, Tournament = tournament, DivisionId = division.Id, Division = division });
-        await context.SaveChangesAsync();
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
         var service = new DivisionService(context, NullLogger<DivisionService>.Instance);
 
         Assert.False(await service.DeleteAsync(division.Id));
-        Assert.NotNull(await context.Divisions.FindAsync(division.Id));
+        Assert.NotNull(await context.Divisions.FindAsync([division.Id], TestContext.Current.CancellationToken));
     }
 
     private static ApplicationDbContext CreateContext() => new(new DbContextOptionsBuilder<ApplicationDbContext>()

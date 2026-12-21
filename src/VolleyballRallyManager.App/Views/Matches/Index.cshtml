@@ -11,17 +11,17 @@
             <div class="row mb-3">
                 <div class="col">
                     <h1>Matches</h1>
-                    @if (ViewBag.Subtitle != null)
+                    @if (ViewData["Subtitle"] is string subtitle)
                     {
-                        <h2>@ViewBag.Subtitle</h2>
+                        <h2>@subtitle</h2>
                     }
                 </div>
                 <div class="col-auto">
-                    @if (ViewBag.Divisions != null)
+                    @if (ViewData["Divisions"] is IEnumerable<VolleyballRallyManager.Lib.Models.TournamentDivision> divisions)
                     {
                         <div class="btn-group" role="group">
                             <a class="btn btn-outline-secondary" asp-action="Index">All</a>
-                            @foreach (TournamentDivision division in ViewBag.Divisions)
+                            @foreach (var division in divisions)
                             {
                                 <a class="btn btn-outline-secondary"
                                     asp-route-DivisionId="@division.DivisionId">@division.Division.Name</a>

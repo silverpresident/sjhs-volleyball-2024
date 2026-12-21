@@ -247,6 +247,17 @@ See `database/setup.sql` and `database/announcements-setup.sql` for complete sch
 4. Push to the branch
 5. Create a Pull Request
 
+## Build and test
+
+Build the solution and run the automated test suite from the repository root:
+
+```bash
+dotnet build VolleyballRallyManager.sln
+dotnet test VolleyballRallyManager.sln
+```
+
+The current xUnit suite covers selected division, match scheduling, match update, MCP tool, and OAuth token behaviors. It does not yet cover every application functionality. See [Project verification and test coverage](docs/PROJECT_VERIFICATION.md) for the latest check results and known coverage gaps.
+
 ## License
 
 This project is licensed under the MIT License - see the LICENSE file for details.

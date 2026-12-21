@@ -93,7 +93,7 @@
                         
                         <dt class="col-sm-5">Round:</dt>
                         <dd class="col-sm-7">@Model.Round?.Name 
-                        @if(Model.TournamentRoundId != null){
+                        @if(Model.TournamentRoundId != Guid.Empty){
                             <a asp-controller="Rounds" asp-action="Details" asp-route-id="@Model.TournamentRoundId"><i class="bi bi-link-45deg text-custom"></i></a>
                         }
                         </dd>

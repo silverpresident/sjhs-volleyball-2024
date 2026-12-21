@@ -12,3 +12,4 @@
 - MCP-created Identity users have no password set; credentials and password resets are not exposed by MCP tools.
 - `DatabaseInitialization.InitializeDatabaseAsync` applies EF Core migrations before seeding. Migration errors propagate and prevent app startup.
 - `TournamentService.CreateTournamentAsync` deactivates any other active tournaments when creating an active tournament; `SetActiveTournamentAsync` similarly makes the selected tournament the only active one.
+- Verification on 2026-12-21: solution build succeeded with zero warnings and zero errors, all 13 tests passed, and EF reported no pending model changes. Migration application state was unavailable because LocalDB/SQL Server was unreachable. `docs/PROJECT_VERIFICATION.md` records current test coverage and gaps. Existing tests cover selected behaviors, not every functionality.

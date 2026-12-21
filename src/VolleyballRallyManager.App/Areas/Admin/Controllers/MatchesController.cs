@@ -474,6 +474,12 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
         public async Task<IActionResult> Create()
         {
             var tournament = await _activeTournamentService.GetActiveTournamentAsync();
+            if (tournament is null)
+            {
+                TempData["ErrorMessage"] = "Create or activate a tournament before adding matches.";
+                return RedirectToAction(nameof(Index));
+            }
+
             var teams = await _activeTournamentService.GetAvailableTeamsAsync();
             var rounds = (await _roundService.GetAllRoundsAsync()).OrderBy(r => r.Sequence).ToList();
             
@@ -511,6 +517,12 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
                 try
                 {
                     var tournament = await _activeTournamentService.GetActiveTournamentAsync();
+                    if (tournament is null)
+                    {
+                        TempData["ErrorMessage"] = "Create or activate a tournament before adding matches.";
+                        return RedirectToAction(nameof(Index));
+                    }
+
                     match.TournamentId = tournament.Id;
                     
                     // Get the division from the home team

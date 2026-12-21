@@ -3,7 +3,7 @@
 @{
     ViewData["Title"] = $"Round Details - {Model.CurrentRound.Round?.Name} [{Model.Tournament?.Name}]";
 
-    string scheduledTimeFormat = Model.Tournament.IsMultiDay ? "MMM dd, HH:mm" : "HH:mm";
+    string scheduledTimeFormat = Model.Tournament?.IsMultiDay == true ? "MMM dd, HH:mm" : "HH:mm";
 }
 
 <div class="container-fluid">

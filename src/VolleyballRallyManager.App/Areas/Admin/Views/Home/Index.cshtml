@@ -204,8 +204,8 @@
                                                 <small class="text-muted">@match.ScheduledTime.ToString("dd/MM HH:mm")</small>
                                             </td>
                                             <td>
-                                                @match.HomeTeam.Name<br/>
-                                                <small class="text-muted">vs @match.AwayTeam.Name</small>
+                                                @(match.HomeTeam?.Name ?? "Unassigned")<br/>
+                                                <small class="text-muted">vs @(match.AwayTeam?.Name ?? "Unassigned")</small>
                                             </td>
                                             <td>
                                                 @if (match.IsFinished)

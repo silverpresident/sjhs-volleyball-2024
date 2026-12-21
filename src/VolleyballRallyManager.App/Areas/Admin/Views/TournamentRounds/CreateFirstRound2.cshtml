@@ -35,7 +35,7 @@
                             <label asp-for="RoundId" class="form-label">
                                 Round <span class="text-danger">*</span>
                             </label>
-                            <select asp-for="RoundId" class="form-select" asp-items='@((SelectList)ViewData["Rounds"])'>
+                            <select asp-for="RoundId" class="form-select" asp-items='@((SelectList?)ViewData["Rounds"])'>
                                 <option value="">-- Select Round --</option>
                             </select>
                             <span asp-validation-for="RoundId" class="text-danger"></span>

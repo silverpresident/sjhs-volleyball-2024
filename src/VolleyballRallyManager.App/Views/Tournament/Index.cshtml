@@ -31,7 +31,7 @@
                 </div>
             }
                                         <i class="bi bi-calendar-event me-2" style="color: #ffd700;"></i>
-                                        <strong>Date:</strong> @Model.ActiveTournament.TournamentDate.ToString("MMM dd, yyyy")
+                                        <strong>Date:</strong> @Model.ActiveTournament?.TournamentDate.ToString("MMM dd, yyyy")
                                     </div>
                                 </div>
                             </div>
@@ -43,7 +43,7 @@
     }
     <div class="row mb-4">
  
-          <pre class="mb-0">@Model.ActiveTournament.Description</pre>
+          <pre class="mb-0">@Model.ActiveTournament?.Description</pre>
                                 
         </div>
     <div class="row mb-4">
@@ -79,4 +79,4 @@
     </div>
  
 </div>
- 
+
