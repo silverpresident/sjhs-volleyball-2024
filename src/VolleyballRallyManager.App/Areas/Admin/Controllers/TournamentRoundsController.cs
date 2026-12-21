@@ -1,9 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
 using VolleyballRallyManager.App.Areas.Admin.Models;
-using VolleyballRallyManager.Lib.Data;
 using VolleyballRallyManager.Lib.Models;
 using VolleyballRallyManager.Lib.Services;
 using VolleyballRallyManager.Lib.Workers;
@@ -19,14 +17,16 @@ public class TournamentRoundsController : Controller
     private readonly IActiveTournamentService _activeTournamentService;
     private readonly ITournamentService _tournamentService;
     private readonly IRanksService _ranksService;
-    private readonly ApplicationDbContext _context;
+    private readonly IRoundService _roundService;
+    private readonly IDivisionService _divisionService;
     private readonly ILogger<TournamentRoundsController> _logger;
 
     public TournamentRoundsController(
         ITournamentRoundService tournamentRoundService,
         IActiveTournamentService activeTournamentService,
         IRanksService ranksService,
-        ApplicationDbContext context,
+        IRoundService roundService,
+        IDivisionService divisionService,
         ILogger<TournamentRoundsController> logger,
         ITournamentService tournamentService,
         TournamentChannel tournamentChannel)
@@ -34,7 +34,8 @@ public class TournamentRoundsController : Controller
         _tournamentRoundService = tournamentRoundService;
         _activeTournamentService = activeTournamentService;
         _ranksService = ranksService;
-        _context = context;
+        _roundService = roundService;
+        _divisionService = divisionService;
         _logger = logger;
         _tournamentService = tournamentService;
         _tournamentChannel = tournamentChannel;
@@ -56,22 +57,11 @@ public class TournamentRoundsController : Controller
                 tournamentId = activeTournament.Id;
             }
 
-            var tournament = await _context.Tournaments.FindAsync(tournamentId.Value);
-
-            var query = _context.TournamentRounds
-                .Include(tr => tr.Division)
-                .Include(tr => tr.Round)
-                .Where(tr => tr.TournamentId == tournamentId.Value);
-
-            if (divisionId.HasValue && divisionId.Value != Guid.Empty)
-            {
-                query = query.Where(tr => tr.DivisionId == divisionId.Value);
-            }
-
-            var activeRounds = await query
-                .OrderBy(tr => tr.Division.Name)
-                .ThenBy(tr => tr.RoundNumber)
-                .ToListAsync();
+            var tournament = await _tournamentService.GetTournamentByIdAsync(tournamentId.Value);
+            var activeRounds = await _tournamentRoundService.GetTournamentRoundsAsync(
+                tournamentId.Value,
+                divisionId.HasValue && divisionId.Value != Guid.Empty ? divisionId : null);
+            activeRounds = activeRounds.OrderBy(tr => tr.Division?.Name).ThenBy(tr => tr.RoundNumber).ToList();
 
             var roundsViewModels = new List<TournamentRoundSummaryViewModel>();
             foreach (var tr in activeRounds)
@@ -84,7 +74,7 @@ public class TournamentRoundsController : Controller
             }
 
             var selectedDivision = divisionId.HasValue && divisionId.Value != Guid.Empty
-                ? await _context.Divisions.FindAsync(divisionId.Value)
+                ? await _divisionService.GetByIdAsync(divisionId.Value)
                 : null;
 
             var viewModel = new TournamentRoundsIndexViewModel
@@ -156,16 +146,12 @@ public class TournamentRoundsController : Controller
 
             if (!divisionId.HasValue)
             {
-                var firstDivision = await _context.Divisions.AsNoTracking().FirstOrDefaultAsync();
+                var firstDivision = (await _divisionService.GetAllAsync()).FirstOrDefault();
                 divisionId = firstDivision?.Id ?? Guid.Empty;
             }
 
             // ACCESS GUARD: Check if a tournamentRound with RoundNumber > 1 already exists
-            var existingRounds = await _context.TournamentRounds
-                .Include(tr => tr.Round)
-                .AsNoTracking()
-                .Where(tr => tr.TournamentId == tournamentId.Value && tr.DivisionId == divisionId.Value)
-                .ToListAsync();
+            var existingRounds = await _tournamentRoundService.GetTournamentRoundsAsync(tournamentId.Value, divisionId.Value);
 
             if (existingRounds.Any(tr => tr.Round != null && tr.Round.Sequence > 1))
             {
@@ -189,11 +175,11 @@ public class TournamentRoundsController : Controller
                 return RedirectToAction(nameof(Edit), new { id = round1.Id });
             }
 
-            var tournament = await _context.Tournaments.FindAsync(tournamentId.Value);
-            var division = await _context.Divisions.FindAsync(divisionId.Value);
+            var tournament = await _tournamentService.GetTournamentByIdAsync(tournamentId.Value);
+            var division = await _divisionService.GetByIdAsync(divisionId.Value);
             
             // Get CurrentRound with RoundNumber = 1
-            var firstRoundDef = await _context.RoundTemplates.AsNoTracking().FirstOrDefaultAsync(r => r.Sequence == 1);
+            var firstRoundDef = (await _roundService.GetAllRoundsAsync()).FirstOrDefault(r => r.Sequence == 1);
             if (firstRoundDef == null)
             {
                 TempData["ErrorMessage"] = "No round with Sequence = 1 found. Please create a round first.";
@@ -201,9 +187,7 @@ public class TournamentRoundsController : Controller
             }
 
             // Count teams in division
-            var teamsCount = await _context.TournamentTeamDivisions
-                .Where(ttd => ttd.TournamentId == tournamentId.Value && ttd.DivisionId == divisionId.Value)
-                .CountAsync();
+            var teamsCount = await _tournamentService.GetTournamentTeamCountAsync(tournamentId.Value, divisionId.Value);
             var model = new CreateFirstRoundViewModel
             {
                 TournamentId = tournamentId.Value,
@@ -290,13 +274,11 @@ public class TournamentRoundsController : Controller
                 return NotFound();
             }
 
-            var tournament = await _context.Tournaments.FindAsync(tournamentRound.TournamentId);
-            var division = await _context.Divisions.FindAsync(tournamentRound.DivisionId);
+            var tournament = await _tournamentService.GetTournamentByIdAsync(tournamentRound.TournamentId);
+            var division = await _divisionService.GetByIdAsync(tournamentRound.DivisionId);
             
             // Count teams in division
-            var teamsCount = await _context.TournamentTeamDivisions
-                .Where(ttd => ttd.TournamentId == tournamentRound.TournamentId && ttd.DivisionId == tournamentRound.DivisionId)
-                .CountAsync();
+            var teamsCount = await _tournamentService.GetTournamentTeamCountAsync(tournamentRound.TournamentId, tournamentRound.DivisionId);
 
             var hasTeams = await _tournamentRoundService.HasTeamsAssignedAsync(id);
             var hasMatches = await _tournamentRoundService.HasMatchesGeneratedAsync(id);
@@ -392,8 +374,7 @@ public class TournamentRoundsController : Controller
             tournamentRound.UpdatedAt = DateTime.Now;
             tournamentRound.UpdatedBy = userName;
 
-            _context.TournamentRounds.Update(tournamentRound);
-            await _context.SaveChangesAsync();
+            await _tournamentRoundService.UpdateTournamentRoundAsync(tournamentRound);
 
             TempData["SuccessMessage"] = "Round updated successfully.";
 
@@ -453,11 +434,11 @@ public class TournamentRoundsController : Controller
                 return RedirectToAction(nameof(Details), new { id });
             }
 
-            var tournament = await _context.Tournaments.FindAsync(currentRound.TournamentId);
-            var division = await _context.Divisions.FindAsync(currentRound.DivisionId);
+            var tournament = await _tournamentService.GetTournamentByIdAsync(currentRound.TournamentId);
+            var division = await _divisionService.GetByIdAsync(currentRound.DivisionId);
 
             // Get all rounds and the current tournamentRound to disable it in the dropdown
-            var allRounds = await _context.RoundTemplates.AsNoTracking().OrderBy(r => r.Sequence).ToListAsync();
+            var allRounds = (await _roundService.GetAllRoundsAsync()).OrderBy(r => r.Sequence).ToList();
             ViewData["Rounds"] = new SelectList(allRounds, "Id", "Name");
 
             // Get team count from current tournamentRound
@@ -508,7 +489,7 @@ public class TournamentRoundsController : Controller
         {
             if (!ModelState.IsValid)
             {
-                var rounds = await _context.RoundTemplates.OrderBy(r => r.Sequence).ToListAsync();
+                var rounds = (await _roundService.GetAllRoundsAsync()).OrderBy(r => r.Sequence).ToList();
                 ViewData["Rounds"] = new SelectList(rounds, "Id", "Name");
                 return View(model);
             }
@@ -563,7 +544,7 @@ public class TournamentRoundsController : Controller
             _logger.LogError(ex, "Error generating next round");
             ModelState.AddModelError("", $"Error generating next round: {ex.Message}");
             
-            var rounds = await _context.RoundTemplates.OrderBy(r => r.Sequence).ToListAsync();
+            var rounds = (await _roundService.GetAllRoundsAsync()).OrderBy(r => r.Sequence).ToList();
             ViewData["Rounds"] = new SelectList(rounds, "Id", "Name");
             return View(model);
         }
@@ -586,11 +567,11 @@ public class TournamentRoundsController : Controller
                 return RedirectToAction(nameof(Details), new { id });
             }
 
-            var tournament = await _context.Tournaments.FindAsync(currentRound.TournamentId);
-            var division = await _context.Divisions.FindAsync(currentRound.DivisionId);
+            var tournament = await _tournamentService.GetTournamentByIdAsync(currentRound.TournamentId);
+            var division = await _divisionService.GetByIdAsync(currentRound.DivisionId);
 
             // Get only non-playoff rounds for dropdown
-            var nonPlayoffRounds = await _context.RoundTemplates
+            var nonPlayoffRounds = (await _roundService.GetAllRoundsAsync())
                 .Where(r => !r.IsPlayoff)
                 .OrderBy(r => r.Sequence)
                 .ToListAsync();

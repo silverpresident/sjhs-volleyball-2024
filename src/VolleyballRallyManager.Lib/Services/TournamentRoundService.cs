@@ -70,6 +70,13 @@ public class TournamentRoundService : ITournamentRoundService
         }
     }
 
+    public async Task<TournamentRound> UpdateTournamentRoundAsync(TournamentRound tournamentRound)
+    {
+        _context.TournamentRounds.Update(tournamentRound);
+        await _context.SaveChangesAsync();
+        return tournamentRound;
+    }
+
     public async Task<TournamentRound> CreateFirstRoundAsync(
         Guid tournamentId,
         Guid divisionId,

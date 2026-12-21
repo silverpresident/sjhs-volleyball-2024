@@ -222,6 +222,15 @@ namespace VolleyballRallyManager.Lib.Services
             await _context.SaveChangesAsync();
             return tournamentTeamDivision;
         }
+
+        public async Task SaveTournamentTeamAssignmentsAsync(IEnumerable<TournamentTeamDivision> assignments)
+        {
+            foreach (var assignment in assignments)
+            {
+                _context.Entry(assignment).State = EntityState.Modified;
+            }
+            await _context.SaveChangesAsync();
+        }
         public async Task<int> TeamCountAsync(Guid? divisionId = null)
         {
 

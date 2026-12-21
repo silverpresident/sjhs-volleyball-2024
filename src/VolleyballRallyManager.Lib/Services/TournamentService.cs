@@ -64,6 +64,12 @@ namespace VolleyballRallyManager.Lib.Services
                 .ToListAsync();
         }
 
+        public async Task<int> GetTournamentTeamCountAsync(Guid tournamentId, Guid divisionId)
+        {
+            return await _context.TournamentTeamDivisions
+                .CountAsync(ttd => ttd.TournamentId == tournamentId && ttd.DivisionId == divisionId);
+        }
+
         public async Task<IEnumerable<Match>> GetTournamentMatchesAsync(Guid tournamentId)
         {
             return await _context.Matches

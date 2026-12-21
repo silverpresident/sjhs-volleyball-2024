@@ -17,6 +17,9 @@ public interface ITournamentRoundService
     /// </summary>
     Task<TournamentRound?> GetTournamentRoundByIdAsync(Guid tournamentRoundId);
 
+    /// <summary>Updates configuration for an existing tournament round.</summary>
+    Task<TournamentRound> UpdateTournamentRoundAsync(TournamentRound tournamentRound);
+
     /// <summary>
     /// Creates the first round for a tournament division
     /// </summary>

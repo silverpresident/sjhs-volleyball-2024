@@ -70,6 +70,9 @@ namespace VolleyballRallyManager.Lib.Services
         /// <returns>The updated tournament team division.</returns>
         Task<TournamentTeamDivision> SetTeamAsync(Guid teamId, Guid divisionId, string groupName, int seedNumber = 0, int rating = 0);
 
+        /// <summary>Persists seed and group changes for tournament team assignments.</summary>
+        Task SaveTournamentTeamAssignmentsAsync(IEnumerable<TournamentTeamDivision> assignments);
+
         /// <summary>
         /// Gets the count of matches in the active tournament, optionally filtered by state and division.
         /// </summary>

@@ -1,10 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using VolleyballRallyManager.App.Areas.Admin.Models;
 using VolleyballRallyManager.App.Models;
-using VolleyballRallyManager.Lib.Data;
 using VolleyballRallyManager.Lib.Models;
 using VolleyballRallyManager.Lib.Services;
 
@@ -16,18 +14,15 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
     {
         private readonly IActiveTournamentService _activeTournamentService;
         private readonly ITournamentService _tournamentService;
-        private readonly ApplicationDbContext _context;
         private readonly ILogger<TournamentTeamsController> _logger;
 
         public TournamentTeamsController(
             IActiveTournamentService activeTournamentService, 
             ITournamentService tournamentService,
-            ApplicationDbContext context,
             ILogger<TournamentTeamsController> logger)
         {
             _activeTournamentService = activeTournamentService;
             _tournamentService = tournamentService;
-            _context = context;
             _logger = logger;
         }
 
@@ -421,27 +416,18 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
                 }
 
                 // Execute seeding within a transaction
-                using (var transaction = await _context.Database.BeginTransactionAsync())
+                try
                 {
-                    try
+                    foreach (var divisionId in divisionIds)
                     {
-                        foreach (var divisionId in divisionIds)
-                        {
-                            await ProcessDivisionSeeding(activeTournament.Id, divisionId, model);
-                        }
-
-                        await _context.SaveChangesAsync();
-                        await transaction.CommitAsync();
-
-                        _logger.LogInformation("AutoSeed completed successfully for {DivisionCount} division(s)", divisionIds.Count);
-                        TempData["SuccessMessage"] = $"Teams seeded successfully in {divisionIds.Count} division(s).";
-                        return RedirectToAction(nameof(Index));
+                        await ProcessDivisionSeeding(activeTournament.Id, divisionId, model);
                     }
-                    catch (Exception)
-                    {
-                        await transaction.RollbackAsync();
-                        throw;
-                    }
+                    var assignments = await _activeTournamentService.GetTournamentTeamsAsync(Guid.Empty);
+                    await _activeTournamentService.SaveTournamentTeamAssignmentsAsync(assignments);
+
+                    _logger.LogInformation("AutoSeed completed successfully for {DivisionCount} division(s)", divisionIds.Count);
+                    TempData["SuccessMessage"] = $"Teams seeded successfully in {divisionIds.Count} division(s).";
+                    return RedirectToAction(nameof(Index));
                 }
             }
             catch (Exception ex)
@@ -476,10 +462,7 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
         private async Task ReseedAllTeams(Guid tournamentId, Guid divisionId, AutoSeedViewModel model)
         {
             // Get all teams in the division
-            var teams = await _context.TournamentTeamDivisions
-                .Include(t => t.Team)
-                .Where(t => t.TournamentId == tournamentId && t.DivisionId == divisionId)
-                .ToListAsync();
+            var teams = (await _activeTournamentService.GetTournamentTeamsAsync(divisionId)).ToList();
 
             // Sort teams based on sorting method
             var sortedTeams = ApplySorting(teams, model.SortingMethod);
@@ -497,12 +480,8 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
         private async Task SeedUnseededTeams(Guid tournamentId, Guid divisionId, AutoSeedViewModel model)
         {
             // Get unseeded teams (SeedNumber is 0 or null)
-            var unseededTeams = await _context.TournamentTeamDivisions
-                .Include(t => t.Team)
-                .Where(t => t.TournamentId == tournamentId &&
-                           t.DivisionId == divisionId &&
-                           t.SeedNumber <= 0)
-                .ToListAsync();
+            var divisionTeams = (await _activeTournamentService.GetTournamentTeamsAsync(divisionId)).ToList();
+            var unseededTeams = divisionTeams.Where(t => t.SeedNumber <= 0).ToList();
 
             if (!unseededTeams.Any())
             {
@@ -511,13 +490,10 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
             }
 
             // Get already seeded teams
-            var seededTeams = await _context.TournamentTeamDivisions
-                .AsNoTracking()
-                .Where(t => t.TournamentId == tournamentId &&
-                           t.DivisionId == divisionId &&
-                           t.SeedNumber > 0)
+            var seededTeams = divisionTeams
+                .Where(t => t.SeedNumber > 0)
                 .Select(t => t.SeedNumber)
-                .ToListAsync();
+                .ToList();
 
             var seededNumbers = new HashSet<int>(seededTeams);
 
@@ -560,12 +536,9 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
         private async Task CloseAllGaps(Guid tournamentId, Guid divisionId, SortingMethod sortingMethod)
         {
             // Get all seeded teams
-            var seededTeams = await _context.TournamentTeamDivisions
-                .Include(t => t.Team)
-                .Where(t => t.TournamentId == tournamentId &&
-                           t.DivisionId == divisionId &&
-                           t.SeedNumber > 0)
-                .ToListAsync();
+            var seededTeams = (await _activeTournamentService.GetTournamentTeamsAsync(divisionId))
+                .Where(t => t.SeedNumber > 0)
+                .ToList();
 
             if (!seededTeams.Any())
             {
