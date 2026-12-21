@@ -55,7 +55,6 @@ public class MatchService : IMatchService
             .Include(m => m.AwayTeam)
             .Include(m => m.Round)
             .Include(m => m.Division)
-            .Include(m => m.Sets)
             .Where(m => m.TournamentId == tournamentId);
 
         if (divisionId.HasValue && divisionId.Value != Guid.Empty)

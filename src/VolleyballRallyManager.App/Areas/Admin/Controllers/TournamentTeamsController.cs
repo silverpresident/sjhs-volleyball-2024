@@ -415,20 +415,16 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
                     divisionIds.AddRange(divisions.Select(d => d.Id));
                 }
 
-                // Execute seeding within a transaction
-                try
+                foreach (var divisionId in divisionIds)
                 {
-                    foreach (var divisionId in divisionIds)
-                    {
-                        await ProcessDivisionSeeding(activeTournament.Id, divisionId, model);
-                    }
-                    var assignments = await _activeTournamentService.GetTournamentTeamsAsync(Guid.Empty);
-                    await _activeTournamentService.SaveTournamentTeamAssignmentsAsync(assignments);
-
-                    _logger.LogInformation("AutoSeed completed successfully for {DivisionCount} division(s)", divisionIds.Count);
-                    TempData["SuccessMessage"] = $"Teams seeded successfully in {divisionIds.Count} division(s).";
-                    return RedirectToAction(nameof(Index));
+                    await ProcessDivisionSeeding(activeTournament.Id, divisionId, model);
                 }
+                var assignments = await _activeTournamentService.GetTournamentTeamsAsync(Guid.Empty);
+                await _activeTournamentService.SaveTournamentTeamAssignmentsAsync(assignments);
+
+                _logger.LogInformation("AutoSeed completed successfully for {DivisionCount} division(s)", divisionIds.Count);
+                TempData["SuccessMessage"] = $"Teams seeded successfully in {divisionIds.Count} division(s).";
+                return RedirectToAction(nameof(Index));
             }
             catch (Exception ex)
             {

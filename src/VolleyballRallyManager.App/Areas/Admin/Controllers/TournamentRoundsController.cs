@@ -574,7 +574,7 @@ public class TournamentRoundsController : Controller
             var nonPlayoffRounds = (await _roundService.GetAllRoundsAsync())
                 .Where(r => !r.IsPlayoff)
                 .OrderBy(r => r.Sequence)
-                .ToListAsync();
+                .ToList();
             ViewData["Rounds"] = new SelectList(nonPlayoffRounds, "Id", "Name");
 
             var model = new CreateNextRoundSimpleViewModel
