@@ -264,6 +264,7 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 - [Authentication Setup](docs/AUTHENTICATION_SETUP.md) - OAuth configuration guide
 - [MCP Tools Guide](docs/MCP_TOOLS_GUIDE.md) - MCP authentication, authorization, and response behavior
 - [MCP Tool Catalog](docs/MCP-TOOLS.md) - MCP tool groups and supported operations
+- [Controller and MCP Service Boundary](docs/CONTROLLER-SERVICE-BOUNDARY.md) - service ownership and test guidance
 
 ## Support
 

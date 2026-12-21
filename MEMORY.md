@@ -7,6 +7,8 @@
 - MCP tool registration is in `src/VolleyballRallyManager.Lib/Configuration/ServiceCollectionExtensions.cs`; tool classes are in `src/VolleyballRallyManager.Lib/McpTools/`.
 - MCP writes use authenticated Identity IDs and role checks; chat access is checked per room. Results use the `McpJson` success/error envelope. See `docs/MCP-TOOLS.md` and `docs/MCP_TOOLS_GUIDE.md`.
 - Division CRUD uses `IDivisionService`/`DivisionService`; deletion is blocked while referenced by tournament divisions, team divisions, or tournament rounds.
+- MVC controllers and MCP tools use Lib service interfaces for database and business operations. Match scheduling and updates use `IMatchService`; round setup and assignments use the tournament, division, round-template, tournament-round, and active-tournament services. See `docs/CONTROLLER-SERVICE-BOUNDARY.md`.
+- `global.json` selects Microsoft.Testing.Platform for .NET 10 `dotnet test` runs with the xUnit v3 test project.
 - MCP-created Identity users have no password set; credentials and password resets are not exposed by MCP tools.
 - `DatabaseInitialization.InitializeDatabaseAsync` applies EF Core migrations before seeding. Migration errors propagate and prevent app startup.
 - `TournamentService.CreateTournamentAsync` deactivates any other active tournaments when creating an active tournament; `SetActiveTournamentAsync` similarly makes the selected tournament the only active one.
