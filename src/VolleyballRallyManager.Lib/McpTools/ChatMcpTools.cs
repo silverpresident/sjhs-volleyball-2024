@@ -175,4 +175,61 @@ public class ChatMcpTools : McpToolBase
         var removed = await _chatService.RemoveUserFromRoomAsync(id, userId);
         return McpJson.Success(new { roomId = id, userId, removed });
     }
+
+    [McpServerTool, Description("Gets details for a room the current user can access.")]
+    public async Task<string> GetChatRoomAsync(string roomId)
+    {
+        RequireAuthenticated();
+        if (!Guid.TryParse(roomId, out var id)) return McpJson.Error("roomId must be a GUID.");
+        if (!await _chatService.CanUserAccessRoomAsync(id, CurrentUserId, CurrentPrincipal.Claims.Where(c => c.Type == System.Security.Claims.ClaimTypes.Role).Select(c => c.Value))) return McpJson.Error("You do not have access to this chat room.");
+        var room = await _chatService.GetRoomByIdAsync(id);
+        return room == null ? McpJson.Error("Chat room not found.") : McpJson.Success(new { room.Id, room.Name, room.Description, room.RoomType, room.RequiredRole, room.IsSystemRoom });
+    }
+
+    [McpServerTool, Description("Gets a chat message if the caller can access its room.")]
+    public async Task<string> GetChatMessageAsync(string messageId)
+    {
+        RequireAuthenticated();
+        if (!Guid.TryParse(messageId, out var id)) return McpJson.Error("messageId must be a GUID.");
+        var message = await _chatService.GetMessageByIdAsync(id);
+        if (message == null) return McpJson.Error("Message not found.");
+        if (!await _chatService.CanUserAccessRoomAsync(message.ChatRoomId, CurrentUserId, CurrentPrincipal.Claims.Where(c => c.Type == System.Security.Claims.ClaimTypes.Role).Select(c => c.Value))) return McpJson.Error("You do not have access to this message.");
+        return McpJson.Success(new { message.Id, message.ChatRoomId, message.SenderId, message.SenderName, message.Content, message.Timestamp });
+    }
+
+    [McpServerTool, Description("Creates or retrieves a direct message room with another user.")]
+    public async Task<string> GetOrCreateDirectChatRoomAsync(string otherUserId)
+    {
+        RequireAuthenticated();
+        if (string.IsNullOrWhiteSpace(otherUserId) || otherUserId == CurrentUserId) return McpJson.Error("otherUserId must identify another user.");
+        var room = await _chatService.GetOrCreateDirectRoomAsync(CurrentUserId, otherUserId);
+        return room == null ? McpJson.Error("Could not create or retrieve the direct room.") : McpJson.Success(new { room.Id, room.Name, room.RoomType });
+    }
+
+    [McpServerTool, Description("Mutes or unmutes a room for the current user.")]
+    public async Task<string> ToggleChatRoomMuteAsync(string roomId)
+    {
+        RequireAuthenticated();
+        if (!Guid.TryParse(roomId, out var id)) return McpJson.Error("roomId must be a GUID.");
+        if (!await _chatService.CanUserAccessRoomAsync(id, CurrentUserId, CurrentPrincipal.Claims.Where(c => c.Type == System.Security.Claims.ClaimTypes.Role).Select(c => c.Value))) return McpJson.Error("You do not have access to this chat room.");
+        var changed = await _chatService.ToggleMuteRoomAsync(id, CurrentUserId);
+        var membership = await _chatService.GetMembershipAsync(id, CurrentUserId);
+        return McpJson.Success(new { roomId = id, changed, isMuted = membership?.IsMuted });
+    }
+
+    [McpServerTool, Description("Deletes a non-system room. Administrator access is required.")]
+    public async Task<string> DeleteChatRoomAsync(string roomId)
+    {
+        RequireRole("Administrator");
+        if (!Guid.TryParse(roomId, out var id)) return McpJson.Error("roomId must be a GUID.");
+        return McpJson.Success(new { roomId = id, deleted = await _chatService.DeleteRoom(id) });
+    }
+
+    [McpServerTool, Description("Lists member IDs in a room. Administrator access is required.")]
+    public async Task<string> GetChatRoomMembersAsync(string roomId)
+    {
+        RequireRole("Administrator");
+        if (!Guid.TryParse(roomId, out var id)) return McpJson.Error("roomId must be a GUID.");
+        return McpJson.Success(await _chatService.GetRoomMemberIdsAsync(id));
+    }
 }

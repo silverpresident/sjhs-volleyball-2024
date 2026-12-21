@@ -169,4 +169,29 @@ public class AnnouncementsMcpTools : McpToolBase
         var updated = await _announcementService.UpdateAnnouncementAsync(item);
         return McpJson.Success(new { updated.Id, updated.Title, updated.Priority, updated.Tag, updated.RemainingRepeatCount });
     }
+
+    [McpServerTool, Description("Lists announcements, optionally including hidden items. Administrator or announcer access is required.")]
+    public async Task<string> GetAllAnnouncementsAsync(bool includeHidden = false)
+    {
+        RequireRole("Administrator", "Announcer");
+        var items = await _announcementService.GetAllAnnouncementsAsync(includeHidden);
+        return McpJson.Success(items.Select(a => new { a.Id, a.Title, a.Content, a.Priority, a.Tag, a.IsHidden, a.SequencingNumber, a.RemainingRepeatCount, a.AnnouncedCount }));
+    }
+
+    [McpServerTool, Description("Searches announcements by tag.")]
+    public async Task<string> GetAnnouncementsByTagAsync(string tag)
+    {
+        RequireAuthenticated();
+        if (string.IsNullOrWhiteSpace(tag)) return McpJson.Error("tag is required.");
+        var items = await _announcementService.GetAnnouncementsByTagAsync(tag.Trim());
+        return McpJson.Success(items.Select(a => new { a.Id, a.Title, a.Content, a.Priority, a.Tag, a.IsHidden }));
+    }
+
+    [McpServerTool, Description("Checks whether an announcement title already exists.")]
+    public async Task<string> AnnouncementTitleExistsAsync(string title)
+    {
+        RequireRole("Administrator", "Announcer");
+        if (string.IsNullOrWhiteSpace(title)) return McpJson.Error("title is required.");
+        return McpJson.Success(new { title = title.Trim(), exists = await _announcementService.TitleExistsAsync(title.Trim()) });
+    }
 }

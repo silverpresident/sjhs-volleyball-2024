@@ -6,13 +6,15 @@ Tool results introduced through `McpJson` use `{ "success": true, "data": ... }`
 
 ## Domains
 
-- Teams: list, get, create, update, delete.
-- Tournaments: list, get active, create, update, activate, inspect divisions and teams, add/remove divisions and teams.
-- Tournament rounds: list/details/contents, create first and next rounds, select teams, generate matches, finalize and unfinalize.
-- Matches: list/details, score and court updates, disputes, start/finish, officials, schedule, sets and set scores.
-- Announcements: queue, create, call, hide/restore, defer, reannounce, history, delete.
-- Bulletins: list/get/create/update/delete and visibility.
-- Chat: public and personal room lists, recent messages, send, read state and unread count.
-- User management: administrator-only list/search, inspect roles, add/remove roles, enable/disable accounts.
+- Teams: list, get, create, update, delete, and generate sample teams.
+- Divisions: list, get, create, update, delete (only when unused), and associate to tournaments.
+- Round templates: list, get, create, and update.
+- Tournaments: list, get active/details, create, update, activate, inspect divisions and teams, add/remove divisions and teams, view division teams/leaderboard and round details, and recalculate team statistics.
+- Tournament rounds: list/details/contents, create first and next rounds, assign/select/manual-set teams, check readiness, generate matches, inspect qualifying/playoff candidates, finalize/unfinalize, and delete all rounds for a tournament.
+- Matches: list/details/by-state, create/delete, score/court/official/schedule updates, disputes, start/finish, match events and availability, set lifecycle and scores, match-called checks, resequencing, and administrator-only tournament-wide deletion.
+- Announcements: queue/all/by-tag, create/update/call, title duplicate check, hide/restore, defer, reannounce, history, and delete.
+- Bulletins: list/recent/get/create/update/delete and visibility.
+- Chat: public and personal room lists, room/message details, room create/delete, direct rooms, membership operations, recent/paginated messages, send, mute, read state, and unread count.
+- User management: administrator-only list/search, create external-sign-in accounts, update email/roles/enabled state, inspect and manage roles and claims.
 
-User administration is intentionally limited to existing Identity operations. Password reset and credential changes remain in the Identity UI and are not exposed as MCP tools.
+User creation through MCP does not set a password; users must use supported external sign-in or the existing account recovery flow. Password reset and credential changes remain in the Identity UI and are not exposed as MCP tools.

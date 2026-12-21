@@ -177,4 +177,75 @@ public class TournamentRoundsMcpTools : McpToolBase
         var round = await _tournamentRoundService.CreateNextRoundAsync(tournament, division, template, previous, qualifyingTeamsCount, qualifying, advancingTeamsCount, advancing, generation, grouping, groupingSize, isPlayoff, CurrentUserName);
         return McpJson.Success(new { round.Id, round.TournamentId, round.DivisionId, round.RoundNumber, round.MatchGenerationStrategy, round.AdvancingTeamSelectionStrategy });
     }
+
+    [McpServerTool, Description("Checks whether teams and matches are present and all matches are complete.")]
+    public async Task<string> GetRoundReadinessAsync(string roundId)
+    {
+        RequireAuthenticated();
+        if (!Guid.TryParse(roundId, out var id)) return McpJson.Error("roundId must be a GUID.");
+        if (await _tournamentRoundService.GetTournamentRoundByIdAsync(id) == null) return McpJson.Error("Round not found.");
+        return McpJson.Success(new { hasTeams = await _tournamentRoundService.HasTeamsAssignedAsync(id), hasMatches = await _tournamentRoundService.HasMatchesGeneratedAsync(id), allMatchesComplete = await _tournamentRoundService.AreAllMatchesCompleteAsync(id) });
+    }
+
+    [McpServerTool, Description("Automatically assigns teams to a division's first round.")]
+    public async Task<string> AssignFirstRoundTeamsAsync(string roundId)
+    {
+        RequireRole("Administrator", "Judge");
+        if (!Guid.TryParse(roundId, out var id)) return McpJson.Error("roundId must be a GUID.");
+        var teams = await _tournamentRoundService.AssignFirstRoundTeamsAsync(id, CurrentUserName);
+        return McpJson.Success(teams.Select(t => new { t.TeamId, t.SeedNumber, t.GroupName }));
+    }
+
+    [McpServerTool, Description("Manually adds selected teams to a round.")]
+    public async Task<string> AddTeamsToRoundAsync(string roundId, List<string> teamIds)
+    {
+        RequireRole("Administrator", "Judge");
+        if (!Guid.TryParse(roundId, out var id)) return McpJson.Error("roundId must be a GUID.");
+        if (!TryParseIds(teamIds, out var ids)) return McpJson.Error("Every team ID must be a GUID.");
+        await _tournamentRoundService.AddTeamsToRoundAsync(id, ids, CurrentUserName);
+        return McpJson.Success(new { roundId = id, teamCount = ids.Count });
+    }
+
+    [McpServerTool, Description("Replaces the teams assigned to a round.")]
+    public async Task<string> SetRoundTeamsAsync(string roundId, List<string> teamIds)
+    {
+        RequireRole("Administrator", "Judge");
+        if (!Guid.TryParse(roundId, out var id)) return McpJson.Error("roundId must be a GUID.");
+        if (!TryParseIds(teamIds, out var ids)) return McpJson.Error("Every team ID must be a GUID.");
+        await _tournamentRoundService.SetTeamsInRoundAsync(id, ids, CurrentUserName);
+        return McpJson.Success(new { roundId = id, teamCount = ids.Count });
+    }
+
+    [McpServerTool, Description("Gets qualifying team IDs selected for a round.")]
+    public async Task<string> GetQualifyingTeamIdsAsync(string roundId)
+    {
+        RequireAuthenticated();
+        if (!Guid.TryParse(roundId, out var id)) return McpJson.Error("roundId must be a GUID.");
+        return McpJson.Success(await _tournamentRoundService.SelectQualifyingTeamIdsForRoundAsync(id));
+    }
+
+    [McpServerTool, Description("Lists playoff candidate teams from a completed round.")]
+    public async Task<string> GetPlayoffCandidatesAsync(string previousRoundId, int count)
+    {
+        RequireAuthenticated();
+        if (!Guid.TryParse(previousRoundId, out var id)) return McpJson.Error("previousRoundId must be a GUID.");
+        if (count < 1 || count > 64) return McpJson.Error("count must be between 1 and 64.");
+        return McpJson.Success(await _tournamentRoundService.GetPlayoffCandidateTeamsAsync(id, count));
+    }
+
+    [McpServerTool, Description("Deletes all rounds for a tournament. This destructive operation requires administrator access.")]
+    public async Task<string> DeleteTournamentRoundsAsync(string tournamentId)
+    {
+        RequireRole("Administrator");
+        if (!Guid.TryParse(tournamentId, out var id)) return McpJson.Error("tournamentId must be a GUID.");
+        return McpJson.Success(new { tournamentId = id, deletedCount = await _tournamentRoundService.DeleteAllRoundsByTournamentAsync(id) });
+    }
+
+    private static bool TryParseIds(IEnumerable<string> values, out List<Guid> ids)
+    {
+        ids = new List<Guid>();
+        foreach (var value in values)
+            if (!Guid.TryParse(value, out var id)) return false; else ids.Add(id);
+        return true;
+    }
 }

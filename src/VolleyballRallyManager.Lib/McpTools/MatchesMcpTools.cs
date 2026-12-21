@@ -239,4 +239,145 @@ public class MatchesMcpTools : McpToolBase
         if (!Guid.TryParse(matchId, out var id)) return McpJson.Error("matchId must be a GUID.");
         return McpJson.Success(new { matchId = id, deleted = await _matchService.DeleteMatchAsync(id) });
     }
+
+    [McpServerTool, Description("Lists matches by state: inProgress, finished, or disputed.")]
+    public async Task<string> GetMatchesByStateAsync(string state)
+    {
+        RequireAuthenticated();
+        var matches = state.ToLowerInvariant() switch
+        {
+            "inprogress" => await _matchService.GetInProgressMatchesAsync(),
+            "finished" => await _matchService.GetFinishedMatchesAsync(),
+            "disputed" => await _matchService.GetDisputedMatchesAsync(),
+            _ => null
+        };
+        return matches == null ? McpJson.Error("state must be inProgress, finished, or disputed.") : McpJson.Success(matches.Select(ToMatchSummary));
+    }
+
+    [McpServerTool, Description("Gets timeline events for a match.")]
+    public async Task<string> GetMatchUpdatesAsync(string matchId)
+    {
+        RequireAuthenticated();
+        if (!Guid.TryParse(matchId, out var id)) return McpJson.Error("matchId must be a GUID.");
+        return McpJson.Success((await _matchService.GetMatchUpdatesAsync(id)).Select(u => new { u.Id, u.MatchId, u.Content, u.UpdateType, u.PreviousValue, u.NewValue, u.CreatedAt, u.CreatedBy }));
+    }
+
+    [McpServerTool, Description("Adds a note or event to a match timeline.")]
+    public async Task<string> AddMatchUpdateAsync(string matchId, string content, string updateType = "Other")
+    {
+        RequireRole("Administrator", "Judge", "Referee", "Scorekeeper");
+        if (!Guid.TryParse(matchId, out var id)) return McpJson.Error("matchId must be a GUID.");
+        if (string.IsNullOrWhiteSpace(content) || !Enum.TryParse<VolleyballRallyManager.Lib.Models.UpdateType>(updateType, true, out var type)) return McpJson.Error("content is required and updateType must be valid.");
+        var update = await _matchService.AddMatchUpdateAsync(new VolleyballRallyManager.Lib.Models.MatchUpdate { MatchId = id, Content = content, UpdateType = type, CreatedBy = CurrentUserId });
+        return McpJson.Success(new { update.Id, update.MatchId, update.Content, update.UpdateType, update.CreatedAt });
+    }
+
+    [McpServerTool, Description("Checks team and court availability for a proposed schedule.")]
+    public async Task<string> CheckMatchAvailabilityAsync(string homeTeamId, string awayTeamId, DateTime scheduledTime, string courtLocation)
+    {
+        RequireAuthenticated();
+        if (!Guid.TryParse(homeTeamId, out var home) || !Guid.TryParse(awayTeamId, out var away)) return McpJson.Error("Team IDs must be GUIDs.");
+        var teamsAvailable = await _matchService.AreTeamsAvailableAsync(home, away, scheduledTime);
+        var courtAvailable = await _matchService.IsCourtAvailableAsync(courtLocation, scheduledTime);
+        return McpJson.Success(new { teamsAvailable, courtAvailable });
+    }
+
+    [McpServerTool, Description("Gets the current set for a match.")]
+    public async Task<string> GetCurrentSetAsync(string matchId)
+    {
+        RequireAuthenticated();
+        if (!Guid.TryParse(matchId, out var id)) return McpJson.Error("matchId must be a GUID.");
+        var set = await _matchService.GetCurrentSetAsync(id);
+        return set == null ? McpJson.Error("No active set.") : McpJson.Success(new { set.Id, set.SetNumber, set.HomeTeamScore, set.AwayTeamScore, set.IsFinished, set.IsLocked });
+    }
+
+    [McpServerTool, Description("Performs a set lifecycle action: finish, next, revert, or endMatch.")]
+    public async Task<string> ApplySetActionAsync(string matchId, string action, int currentSetNumber)
+    {
+        RequireRole("Administrator", "Judge", "Referee", "Scorekeeper");
+        if (!Guid.TryParse(matchId, out var id)) return McpJson.Error("matchId must be a GUID.");
+        if (currentSetNumber is < 1 or > 5) return McpJson.Error("currentSetNumber must be between 1 and 5.");
+        return action.ToLowerInvariant() switch
+        {
+            "finish" => SetResult(await _matchService.FinishSetAsync(id, currentSetNumber, CurrentUserId)),
+            "next" => SetResult(await _matchService.StartNextSetAsync(id, CurrentUserId, currentSetNumber)),
+            "revert" => SetResult(await _matchService.RevertToPreviousSetAsync(id, CurrentUserId, currentSetNumber)),
+            "endmatch" => MatchResult(await _matchService.EndMatchAndLockSetsAsync(id, CurrentUserId)),
+            _ => McpJson.Error("action must be finish, next, revert, or endMatch.")
+        };
+    }
+
+    [McpServerTool, Description("Updates the scheduled time, court, referee, and scorer in one operation.")]
+    public async Task<string> UpdateMatchDetailsAsync(string matchId, DateTime? scheduledTime = null, string? courtLocation = null, string? refereeName = null, string? scorerName = null)
+    {
+        RequireRole("Administrator", "Judge");
+        if (!Guid.TryParse(matchId, out var id)) return McpJson.Error("matchId must be a GUID.");
+        var m = await _matchService.UpdateMatchDetailsAsync(id, scheduledTime, courtLocation, refereeName, scorerName, CurrentUserId);
+        return McpJson.Success(ToMatchSummary(m));
+    }
+
+    [McpServerTool, Description("Gets a specific set, creating it if absent.")]
+    public async Task<string> GetOrCreateMatchSetAsync(string matchId, int setNumber)
+    {
+        RequireRole("Administrator", "Judge", "Referee", "Scorekeeper");
+        if (!Guid.TryParse(matchId, out var id)) return McpJson.Error("matchId must be a GUID.");
+        if (setNumber is < 1 or > 5) return McpJson.Error("setNumber must be between 1 and 5.");
+        var set = await _matchService.GetOrCreateMatchSetAsync(id, setNumber, CurrentUserId);
+        return McpJson.Success(new { set.Id, set.MatchId, set.SetNumber, set.HomeTeamScore, set.AwayTeamScore, set.IsFinished });
+    }
+
+    [McpServerTool, Description("Checks whether a match has been called to court.")]
+    public async Task<string> IsMatchCalledToCourtAsync(string matchId)
+    {
+        RequireAuthenticated();
+        if (!Guid.TryParse(matchId, out var id)) return McpJson.Error("matchId must be a GUID.");
+        return McpJson.Success(new { matchId = id, called = await _matchService.IsCalledToCourt(id) });
+    }
+
+    [McpServerTool, Description("Resequences match numbers by scheduled time.")]
+    public async Task<string> ResequenceMatchesByTimeAsync(string tournamentId, string? divisionId = null, string? roundId = null)
+    {
+        RequireRole("Administrator", "Judge");
+        if (!Guid.TryParse(tournamentId, out var tid)) return McpJson.Error("tournamentId must be a GUID.");
+        if (!Guid.TryParse(divisionId, out var did) && !string.IsNullOrEmpty(divisionId)) return McpJson.Error("divisionId must be a GUID.");
+        if (!Guid.TryParse(roundId, out var rid) && !string.IsNullOrEmpty(roundId)) return McpJson.Error("roundId must be a GUID.");
+        await _matchService.ResequenceByTimeAsync(tid, string.IsNullOrEmpty(divisionId) ? null : did, string.IsNullOrEmpty(roundId) ? null : rid);
+        Guid? division = string.IsNullOrEmpty(divisionId) ? null : did;
+        Guid? round = string.IsNullOrEmpty(roundId) ? null : rid;
+        return McpJson.Success(new { tournamentId = tid, divisionId = division, roundId = round });
+    }
+
+    [McpServerTool, Description("Resequences matches in an explicitly supplied order.")]
+    public async Task<string> ResequenceMatchesAsync(string tournamentId, List<string> orderedMatchIds)
+    {
+        RequireRole("Administrator", "Judge");
+        if (!Guid.TryParse(tournamentId, out var tid)) return McpJson.Error("tournamentId must be a GUID.");
+        var ids = new List<Guid>();
+        foreach (var value in orderedMatchIds)
+            if (!Guid.TryParse(value, out var id)) return McpJson.Error("Every orderedMatchIds entry must be a GUID."); else ids.Add(id);
+        await _matchService.ResequenceMatchesAsync(tid, ids);
+        return McpJson.Success(new { tournamentId = tid, count = ids.Count });
+    }
+
+    [McpServerTool, Description("Gets the most recent match updates across all matches.")]
+    public async Task<string> GetRecentMatchUpdatesAsync(int count = 25)
+    {
+        RequireAuthenticated();
+        count = Math.Clamp(count, 1, 100);
+        var updates = await _matchService.GetRecentMatchUpdatesAsync(count);
+        return McpJson.Success(updates.Select(u => new { u.Id, u.MatchId, u.Content, u.UpdateType, u.CreatedAt, u.CreatedBy }));
+    }
+
+    [McpServerTool, Description("Deletes every match in a tournament. Administrator access required; this cannot be undone.")]
+    public async Task<string> DeleteAllTournamentMatchesAsync(string tournamentId)
+    {
+        RequireRole("Administrator");
+        if (!Guid.TryParse(tournamentId, out var id)) return McpJson.Error("tournamentId must be a GUID.");
+        var deletedCount = await _matchService.DeleteAllMatchesByTournamentAsync(id);
+        return McpJson.Success(new { tournamentId = id, deletedCount });
+    }
+
+    private static object ToMatchSummary(VolleyballRallyManager.Lib.Models.Match m) => new { m.Id, m.MatchNumber, m.HomeTeamId, m.AwayTeamId, m.HomeTeamScore, m.AwayTeamScore, m.IsFinished, m.IsDisputed, m.ScheduledTime, m.CourtLocation, m.RefereeName, m.ScorerName };
+    private static string SetResult(VolleyballRallyManager.Lib.Models.MatchSet s) => McpJson.Success(new { s.Id, s.MatchId, s.SetNumber, s.HomeTeamScore, s.AwayTeamScore, s.IsFinished, s.IsLocked });
+    private static string MatchResult(VolleyballRallyManager.Lib.Models.Match m) => McpJson.Success(ToMatchSummary(m));
 }

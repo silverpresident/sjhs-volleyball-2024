@@ -13,14 +13,17 @@ namespace VolleyballRallyManager.Lib.McpTools;
 public class TeamsMcpTools : McpToolBase
 {
     private readonly ITeamService _teamService;
+    private readonly ITeamGenerationService _teamGenerationService;
     private readonly ILogger<TeamsMcpTools> _logger;
 
     public TeamsMcpTools(
         ITeamService teamService,
+        ITeamGenerationService teamGenerationService,
         IHttpContextAccessor httpContextAccessor,
         ILogger<TeamsMcpTools> logger) : base(httpContextAccessor)
     {
         _teamService = teamService;
+        _teamGenerationService = teamGenerationService;
         _logger = logger;
     }
 
@@ -158,5 +161,15 @@ public class TeamsMcpTools : McpToolBase
             success = result,
             message = result ? "Team deleted successfully." : "Failed to delete team."
         });
+    }
+
+    [McpServerTool]
+    [Description("Generates fictional teams for development or demonstration. Administrator access is required.")]
+    public async Task<string> GenerateSampleTeamsAsync(int count)
+    {
+        RequireRole("Administrator");
+        if (count is < 1 or > 100) return McpJson.Error("count must be between 1 and 100.");
+        var teams = await _teamGenerationService.GenerateRandomTeamsAsync(count);
+        return McpJson.Success(teams.Select(t => new { t.Id, t.Name, t.School }));
     }
 }

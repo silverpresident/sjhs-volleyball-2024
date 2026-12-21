@@ -47,6 +47,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IBulletinService, BulletinService>();
         services.AddScoped<IAnnouncementService, AnnouncementService>();
         services.AddScoped<ITeamService, TeamService>();
+        services.AddScoped<IDivisionService, DivisionService>();
         services.AddScoped<ITeamGenerationService, TeamGenerationService>();
         services.AddScoped<ITournamentService, TournamentService>();
         services.AddScoped<IActiveTournamentService, ActiveTournamentService>();
@@ -68,7 +69,9 @@ public static class ServiceCollectionExtensions
             .WithTools<BulletinsMcpTools>()
             .WithTools<ChatMcpTools>()
             .WithTools<TournamentsMcpTools>()
-            .WithTools<UserManagementMcpTools>();
+            .WithTools<UserManagementMcpTools>()
+            .WithTools<DivisionsMcpTools>()
+            .WithTools<RoundTemplatesMcpTools>();
 
         // Scoring Channel and Workers
         services.AddSingleton<ScoringChannel>();
