@@ -291,6 +291,16 @@ public class MatchesMcpTools : McpToolBase
         return set == null ? McpJson.Error("No active set.") : McpJson.Success(new { set.Id, set.SetNumber, set.HomeTeamScore, set.AwayTeamScore, set.IsFinished, set.IsLocked });
     }
 
+    [McpServerTool, Description("Gets a specific set by match ID and set number without creating it.")]
+    public async Task<string> GetMatchSetAsync(string matchId, int setNumber)
+    {
+        RequireAuthenticated();
+        if (!Guid.TryParse(matchId, out var id)) return McpJson.Error("matchId must be a GUID.");
+        if (setNumber is < 1 or > 5) return McpJson.Error("setNumber must be between 1 and 5.");
+        var set = await _matchService.GetMatchSetAsync(id, setNumber);
+        return set == null ? McpJson.Error("Set not found.") : McpJson.Success(new { set.Id, set.MatchId, set.SetNumber, set.HomeTeamScore, set.AwayTeamScore, set.IsFinished, set.IsLocked });
+    }
+
     [McpServerTool, Description("Performs a set lifecycle action: finish, next, revert, or endMatch.")]
     public async Task<string> ApplySetActionAsync(string matchId, string action, int currentSetNumber)
     {
