@@ -20,6 +20,8 @@ namespace VolleyballRallyManager.Lib.Configuration
             try
             {
                 await dbContext.Database.MigrateAsync();
+                var logger = scope.ServiceProvider.GetRequiredService<ILogger<ApplicationDbContext>>();
+                logger.LogInformation("Migration applied!");
             }
             catch (Exception ex)
             {
