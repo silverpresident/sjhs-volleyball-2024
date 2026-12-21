@@ -23,6 +23,12 @@ namespace VolleyballRallyManager.Lib.Services
         {
             _context.Tournaments.Add(tournament);
             await _context.SaveChangesAsync();
+            if (tournament.IsActive)
+            {
+                await _context.Tournaments
+                    .Where(t => t.IsActive && t.Id != tournament.Id)
+                    .ExecuteUpdateAsync(tournaments => tournaments.SetProperty(t => t.IsActive, false));
+            }
         }
 
         public async Task SetActiveTournamentAsync(Guid tournamentId)
