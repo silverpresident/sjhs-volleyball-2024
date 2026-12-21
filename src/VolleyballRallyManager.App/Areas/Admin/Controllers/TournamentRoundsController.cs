@@ -607,10 +607,10 @@ public class TournamentRoundsController : Controller
         {
             if (!ModelState.IsValid)
             {
-                var rounds = await _context.RoundTemplates
+                var rounds = (await _roundService.GetAllRoundsAsync())
                     .Where(r => !r.IsPlayoff)
                     .OrderBy(r => r.Sequence)
-                    .ToListAsync();
+                    .ToList();
                 ViewData["Rounds"] = new SelectList(rounds, "Id", "Name");
                 return View(model);
             }
@@ -618,14 +618,14 @@ public class TournamentRoundsController : Controller
             var userName = User.Identity?.Name ?? "admin";
             
             // Get the selected RoundTemplate template to retrieve recommendations
-            var selectedRoundTemplate = await _context.RoundTemplates.FindAsync(model.RoundId);
+            var selectedRoundTemplate = await _roundService.GetRoundByIdAsync(model.RoundId);
             if (selectedRoundTemplate == null)
             {
                 ModelState.AddModelError("", "Selected round template not found.");
-                var rounds = await _context.RoundTemplates
+                var rounds = (await _roundService.GetAllRoundsAsync())
                     .Where(r => !r.IsPlayoff)
                     .OrderBy(r => r.Sequence)
-                    .ToListAsync();
+                    .ToList();
                 ViewData["Rounds"] = new SelectList(rounds, "Id", "Name");
                 return View(model);
             }
@@ -635,10 +635,10 @@ public class TournamentRoundsController : Controller
             if (previousRound == null)
             {
                 ModelState.AddModelError("", "Previous round not found.");
-                var rounds = await _context.RoundTemplates
+                var rounds = (await _roundService.GetAllRoundsAsync())
                     .Where(r => !r.IsPlayoff)
                     .OrderBy(r => r.Sequence)
-                    .ToListAsync();
+                    .ToList();
                 ViewData["Rounds"] = new SelectList(rounds, "Id", "Name");
                 return View(model);
             }
@@ -687,10 +687,10 @@ public class TournamentRoundsController : Controller
             _logger.LogError(ex, "Error creating next round");
             ModelState.AddModelError("", $"Error creating next round: {ex.Message}");
             
-            var rounds = await _context.RoundTemplates
+            var rounds = (await _roundService.GetAllRoundsAsync())
                 .Where(r => !r.IsPlayoff)
                 .OrderBy(r => r.Sequence)
-                .ToListAsync();
+                .ToList();
             ViewData["Rounds"] = new SelectList(rounds, "Id", "Name");
             return View(model);
         }
@@ -723,11 +723,7 @@ public class TournamentRoundsController : Controller
             if (tournamentRound.RoundNumber == 1)
             {
                 // Get all teams from the division for initial seeding
-                var divisionTeams = await _context.TournamentTeamDivisions
-                    .Include(ttd => ttd.Team)
-                    .Where(ttd => ttd.TournamentId == tournamentRound.TournamentId && ttd.DivisionId == tournamentRound.DivisionId)
-                    .OrderBy(ttd => ttd.SeedNumber)
-                    .ToListAsync();
+                var divisionTeams = await _tournamentService.GetTournamentTeamAssignmentsAsync(tournamentRound.TournamentId, tournamentRound.DivisionId);
                 foreach (var team in divisionTeams )
                 {
                     var item = new SelectTeamsViewModel.TeamSelectionItem
@@ -1057,11 +1053,11 @@ public class TournamentRoundsController : Controller
                 return RedirectToAction(nameof(Details), new { id });
             }
 
-            var tournament = await _context.Tournaments.FindAsync(previousRound.TournamentId);
-            var division = await _context.Divisions.FindAsync(previousRound.DivisionId);
+            var tournament = await _tournamentService.GetTournamentByIdAsync(previousRound.TournamentId);
+            var division = await _divisionService.GetByIdAsync(previousRound.DivisionId);
 
             // Get all rounds for the dropdown
-            var allRounds = await _context.RoundTemplates.OrderBy(r => r.Sequence).ToListAsync();
+            var allRounds = (await _roundService.GetAllRoundsAsync()).OrderBy(r => r.Sequence).ToList();
             ViewData["Rounds"] = new SelectList(allRounds, "Id", "Name");
 
             // Suggest a default number of teams (e.g., half the teams that didn't advance, minimum 4)
@@ -1115,7 +1111,7 @@ public class TournamentRoundsController : Controller
         {
             if (!ModelState.IsValid)
             {
-                var rounds = await _context.RoundTemplates.OrderBy(r => r.Sequence).ToListAsync();
+                var rounds = (await _roundService.GetAllRoundsAsync()).OrderBy(r => r.Sequence).ToList();
                 ViewData["Rounds"] = new SelectList(rounds, "Id", "Name");
                 
                 // Reload candidate teams if validation fails
@@ -1171,7 +1167,7 @@ public class TournamentRoundsController : Controller
             _logger.LogError(ex, "Error creating playoff round");
             ModelState.AddModelError("", $"Error creating playoff round: {ex.Message}");
             
-            var rounds = await _context.RoundTemplates.OrderBy(r => r.Sequence).ToListAsync();
+            var rounds = (await _roundService.GetAllRoundsAsync()).OrderBy(r => r.Sequence).ToList();
             ViewData["Rounds"] = new SelectList(rounds, "Id", "Name");
             
             // Reload candidate teams on error
@@ -1218,9 +1214,7 @@ public class TournamentRoundsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> OverrideGroups(OverrideGroupsViewModel model)
     {
-        var roundTeams = await _context.TournamentRoundTeams
-            .Where(trt => trt.TournamentRoundId == model.TournamentRoundId)
-            .ToListAsync();
+        var roundTeams = await _tournamentRoundService.GetRoundTeamsAsync(model.TournamentRoundId);
 
         var teamDict = roundTeams.ToDictionary(t => t.TeamId);
         foreach (var item in model.Teams)
@@ -1234,7 +1228,7 @@ public class TournamentRoundsController : Controller
             }
         }
 
-        await _context.SaveChangesAsync();
+        await _tournamentRoundService.UpdateRoundTeamsAsync(roundTeams, User.Identity?.Name ?? "admin");
         TempData["SuccessMessage"] = "Groups and seed numbers overridden successfully.";
         return RedirectToAction(nameof(Details), new { id = model.TournamentRoundId });
     }
@@ -1277,7 +1271,7 @@ public class TournamentRoundsController : Controller
                 shuffledTeams[i].UpdatedBy = userName;
             }
 
-            await _context.SaveChangesAsync();
+            await _tournamentRoundService.UpdateRoundTeamsAsync(roundTeams, userName);
             TempData["SuccessMessage"] = "Teams randomly re-drawn and group assignments updated.";
         }
 

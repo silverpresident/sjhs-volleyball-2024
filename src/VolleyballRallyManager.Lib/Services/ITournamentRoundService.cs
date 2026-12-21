@@ -19,6 +19,8 @@ public interface ITournamentRoundService
 
     /// <summary>Updates configuration for an existing tournament round.</summary>
     Task<TournamentRound> UpdateTournamentRoundAsync(TournamentRound tournamentRound);
+    /// <summary>Persists changed team seed and group assignments for a round.</summary>
+    Task UpdateRoundTeamsAsync(IEnumerable<TournamentRoundTeam> roundTeams, string userName);
 
     /// <summary>
     /// Creates the first round for a tournament division

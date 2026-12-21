@@ -77,6 +77,17 @@ public class TournamentRoundService : ITournamentRoundService
         return tournamentRound;
     }
 
+    public async Task UpdateRoundTeamsAsync(IEnumerable<TournamentRoundTeam> roundTeams, string userName)
+    {
+        foreach (var team in roundTeams)
+        {
+            team.UpdatedAt = DateTime.Now;
+            team.UpdatedBy = userName;
+            _context.Entry(team).State = EntityState.Modified;
+        }
+        await _context.SaveChangesAsync();
+    }
+
     public async Task<TournamentRound> CreateFirstRoundAsync(
         Guid tournamentId,
         Guid divisionId,
