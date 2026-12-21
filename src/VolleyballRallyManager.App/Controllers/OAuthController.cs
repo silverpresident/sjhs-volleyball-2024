@@ -32,14 +32,28 @@ public sealed class OAuthController : ControllerBase
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] ClientRegistration request, CancellationToken cancellationToken)
     {
-        if (request.RedirectUris is not { Length: > 0 } || request.RedirectUris.Any(uri => !IsValidRedirectUri(uri)) ||
-            request.GrantTypes?.Any(value => value != "authorization_code") == true ||
-            request.ResponseTypes?.Any(value => value != "code") == true ||
+        if (request?.RedirectUris is not { Length: > 0 } || request.RedirectUris.Any(uri => !IsValidRedirectUri(uri)) ||
             request.TokenEndpointAuthMethod is not (null or "none"))
             return BadRequest(new { error = "invalid_redirect_uri" });
 
-        var id = await _oauthFlowService.RegisterClientAsync(request.RedirectUris, cancellationToken);
-        return StatusCode(StatusCodes.Status201Created, new { client_id = id, client_name = request.ClientName, redirect_uris = request.RedirectUris, token_endpoint_auth_method = "none", grant_types = new[] { "authorization_code" }, response_types = new[] { "code" } });
+        try
+        {
+            var id = await _oauthFlowService.RegisterClientAsync(request.RedirectUris, cancellationToken);
+            return StatusCode(StatusCodes.Status201Created, new
+            {
+                client_id = id,
+                client_name = request.ClientName,
+                redirect_uris = request.RedirectUris,
+                grant_types = new[] { "authorization_code" },
+                response_types = new[] { "code" },
+                token_endpoint_auth_method = "none"
+            });
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(exception, "Failed to register OAuth client");
+            return StatusCode(StatusCodes.Status500InternalServerError, new { error = "server_error" });
+        }
     }
 
     [AllowAnonymous]
@@ -107,7 +121,7 @@ public sealed class OAuthController : ControllerBase
 
     public sealed record ClientRegistration(
         [property: JsonPropertyName("client_name")] string? ClientName,
-        [property: JsonPropertyName("redirect_uris")] string[] RedirectUris,
+        [property: JsonPropertyName("redirect_uris")] string[]? RedirectUris,
         [property: JsonPropertyName("grant_types")] string[]? GrantTypes,
         [property: JsonPropertyName("response_types")] string[]? ResponseTypes,
         [property: JsonPropertyName("token_endpoint_auth_method")] string? TokenEndpointAuthMethod);

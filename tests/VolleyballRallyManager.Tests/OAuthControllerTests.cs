@@ -87,4 +87,43 @@ public class OAuthControllerTests
         var json = System.Text.Json.JsonSerializer.Serialize(badResult.Value);
         Assert.Contains("invalid_grant", json);
     }
+
+    [Theory]
+    [InlineData("http://127.0.0.1:51234/oauth_callback")]
+    [InlineData("http://localhost:51234/oauth_callback")]
+    [InlineData("https://client.example/callback")]
+    public async Task RegisterEndpoint_AcceptsValidRedirectUrisAndIgnoresUnsupportedGrants(string redirectUri)
+    {
+        _oauthFlowServiceMock
+            .Setup(service => service.RegisterClientAsync(It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync("generated-client");
+
+        var controller = new OAuthController(_userManagerMock.Object, _oauthFlowServiceMock.Object, _configuration, _loggerMock.Object);
+        var request = new OAuthController.ClientRegistration("goose", new[] { redirectUri },
+            new[] { "authorization_code", "refresh_token" }, new[] { "code" }, "none");
+
+        var result = await controller.Register(request, CancellationToken.None);
+
+        var created = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(StatusCodes.Status201Created, created.StatusCode);
+        Assert.Contains("generated-client", System.Text.Json.JsonSerializer.Serialize(created.Value));
+        _oauthFlowServiceMock.Verify(service => service.RegisterClientAsync(
+            It.Is<IReadOnlyCollection<string>>(uris => uris.Single() == redirectUri), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("not-a-uri")]
+    [InlineData("http://127.0.0.1/oauth_callback")]
+    public async Task RegisterEndpoint_RejectsInvalidRedirectUris(string redirectUri)
+    {
+        var controller = new OAuthController(_userManagerMock.Object, _oauthFlowServiceMock.Object, _configuration, _loggerMock.Object);
+        var request = new OAuthController.ClientRegistration("goose", string.IsNullOrEmpty(redirectUri) ? Array.Empty<string>() : new[] { redirectUri }, null, null, "none");
+
+        var result = await controller.Register(request, CancellationToken.None);
+
+        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Contains("invalid_redirect_uri", System.Text.Json.JsonSerializer.Serialize(badRequest.Value));
+        _oauthFlowServiceMock.Verify(service => service.RegisterClientAsync(It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
 }
