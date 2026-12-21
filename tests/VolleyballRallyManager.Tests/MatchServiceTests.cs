@@ -153,20 +153,41 @@ public class MatchServiceTests
         var templateId = Guid.NewGuid();
         var homeId = Guid.NewGuid();
         var awayId = Guid.NewGuid();
+        var tournament = new VolleyballRallyManager.Lib.Models.Tournament
+        {
+            Id = tournamentId,
+            Name = "Test Tournament",
+            TournamentDate = DateTime.Now
+        };
+        var homeTeam = new VolleyballRallyManager.Lib.Models.Team { Id = homeId, Name = "Home", School = "St Jago", Color = "Green" };
+        var awayTeam = new VolleyballRallyManager.Lib.Models.Team { Id = awayId, Name = "Away", School = "St Jago", Color = "Gold" };
+        var division = new VolleyballRallyManager.Lib.Models.Division { Id = divisionId, Name = "Senior" };
+        var otherDivision = new VolleyballRallyManager.Lib.Models.Division { Id = otherDivisionId, Name = "Junior" };
         var matches = new[]
         {
-            new MatchModel { TournamentId = tournamentId, DivisionId = divisionId, TournamentRoundId = Guid.NewGuid(), RoundTemplateId = templateId, HomeTeamId = homeId, AwayTeamId = awayId, GroupName = "A", CourtLocation = "Court 2", ScheduledTime = DateTime.Now.AddHours(1), CreatedBy = "test", UpdatedBy = "test" },
-            new MatchModel { TournamentId = tournamentId, DivisionId = divisionId, TournamentRoundId = Guid.NewGuid(), RoundTemplateId = templateId, HomeTeamId = homeId, AwayTeamId = awayId, GroupName = "A", CourtLocation = "Court 1", ScheduledTime = DateTime.Now.AddHours(2), CreatedBy = "test", UpdatedBy = "test" },
-            new MatchModel { TournamentId = tournamentId, DivisionId = divisionId, TournamentRoundId = Guid.NewGuid(), RoundTemplateId = templateId, HomeTeamId = homeId, AwayTeamId = awayId, GroupName = "A", CourtLocation = "Court 1", ScheduledTime = DateTime.Now.AddHours(1), CreatedBy = "test", UpdatedBy = "test" },
-            new MatchModel { TournamentId = tournamentId, DivisionId = otherDivisionId, TournamentRoundId = Guid.NewGuid(), RoundTemplateId = templateId, HomeTeamId = homeId, AwayTeamId = awayId, GroupName = "A", CourtLocation = "Court 0", ScheduledTime = DateTime.Now, CreatedBy = "test", UpdatedBy = "test" }
+            new MatchModel { TournamentId = tournamentId, Tournament = tournament, DivisionId = divisionId, Division = division, TournamentRoundId = Guid.NewGuid(), RoundTemplateId = templateId, HomeTeamId = homeId, HomeTeam = homeTeam, AwayTeamId = awayId, AwayTeam = awayTeam, GroupName = "A", CourtLocation = "Court 2", ScheduledTime = DateTime.Now.AddHours(1), CreatedBy = "test", UpdatedBy = "test" },
+            new MatchModel { TournamentId = tournamentId, Tournament = tournament, DivisionId = divisionId, Division = division, TournamentRoundId = Guid.NewGuid(), RoundTemplateId = templateId, HomeTeamId = homeId, HomeTeam = homeTeam, AwayTeamId = awayId, AwayTeam = awayTeam, GroupName = "A", CourtLocation = "Court 1", ScheduledTime = DateTime.Now.AddHours(2), CreatedBy = "test", UpdatedBy = "test" },
+            new MatchModel { TournamentId = tournamentId, Tournament = tournament, DivisionId = divisionId, Division = division, TournamentRoundId = Guid.NewGuid(), RoundTemplateId = templateId, HomeTeamId = homeId, HomeTeam = homeTeam, AwayTeamId = awayId, AwayTeam = awayTeam, GroupName = "A", CourtLocation = "Court 1", ScheduledTime = DateTime.Now.AddHours(1), CreatedBy = "test", UpdatedBy = "test" },
+            new MatchModel { TournamentId = tournamentId, Tournament = tournament, DivisionId = otherDivisionId, Division = otherDivision, TournamentRoundId = Guid.NewGuid(), RoundTemplateId = templateId, HomeTeamId = homeId, HomeTeam = homeTeam, AwayTeamId = awayId, AwayTeam = awayTeam, GroupName = "A", CourtLocation = "Court 0", ScheduledTime = DateTime.Now, CreatedBy = "test", UpdatedBy = "test" }
         };
+        context.Tournaments.Add(tournament);
+        context.Teams.AddRange(homeTeam, awayTeam);
+        context.Divisions.AddRange(division, otherDivision);
+        context.RoundTemplates.Add(new VolleyballRallyManager.Lib.Models.RoundTemplate
+        {
+            Id = templateId,
+            Name = "Round 1",
+            Sequence = 1
+        });
         context.Matches.AddRange(matches);
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(4, await context.Matches.CountAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(3, await context.Matches.CountAsync(m => m.TournamentId == tournamentId && m.DivisionId == divisionId, TestContext.Current.CancellationToken));
         var service = CreateMatchService(context);
 
         var result = await service.GetTournamentScheduleAsync(tournamentId, divisionId);
 
-        Assert.Equal(new[] { matches[2].Id, matches[1].Id, matches[0].Id }, result.Select(m => m.Id));
+        Assert.Equal(new[] { matches[2].Id, matches[1].Id, matches[0].Id }, result.Select(m => m.Id).ToArray());
     }
 
     private static MatchService CreateMatchService(ApplicationDbContext context)

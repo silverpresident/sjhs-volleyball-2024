@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -47,13 +48,17 @@ public class OAuthControllerTests
         _userManagerMock.Setup(m => m.FindByIdAsync(testUser.Id)).ReturnsAsync(testUser);
         _userManagerMock.Setup(m => m.GetRolesAsync(testUser)).ReturnsAsync(new List<string> { "Administrator" });
         _oauthFlowServiceMock
-            .Setup(s => s.ConsumeAuthorizationCodeAsync("valid-code", "client-123", "https://client.example/callback", "a-valid-code-verifier-that-is-long-enough", null))
+            .Setup(s => s.ConsumeAuthorizationCodeAsync("valid-code", "client-123", "https://client.example/callback", "a-valid-code-verifier-that-is-long-enough-extra", null))
             .ReturnsAsync(new OAuthAuthorizationGrant(testUser.Id));
 
         var controller = new OAuthController(_userManagerMock.Object, _oauthFlowServiceMock.Object, _configuration, _loggerMock.Object);
+        var httpContext = new DefaultHttpContext();
+        httpContext.Request.Scheme = "https";
+        httpContext.Request.Host = new HostString("app.example");
+        controller.ControllerContext = new ControllerContext { HttpContext = httpContext };
 
         // Act
-        var result = await controller.Token("authorization_code", "valid-code", "client-123", "https://client.example/callback", "a-valid-code-verifier-that-is-long-enough", null);
+        var result = await controller.Token("authorization_code", "valid-code", "client-123", "https://client.example/callback", "a-valid-code-verifier-that-is-long-enough-extra", null);
 
         // Assert
         var okResult = Assert.IsType<OkObjectResult>(result);
@@ -69,13 +74,13 @@ public class OAuthControllerTests
         // Arrange
         var testUser = new IdentityUser { Id = "user-123", UserName = "admin@example.com", Email = "admin@example.com" };
         _oauthFlowServiceMock
-            .Setup(s => s.ConsumeAuthorizationCodeAsync("invalid-code", "client-123", "https://client.example/callback", "a-valid-code-verifier-that-is-long-enough", null))
+            .Setup(s => s.ConsumeAuthorizationCodeAsync("invalid-code", "client-123", "https://client.example/callback", "a-valid-code-verifier-that-is-long-enough-extra", null))
             .ReturnsAsync((OAuthAuthorizationGrant?)null);
 
         var controller = new OAuthController(_userManagerMock.Object, _oauthFlowServiceMock.Object, _configuration, _loggerMock.Object);
 
         // Act
-        var result = await controller.Token("authorization_code", "invalid-code", "client-123", "https://client.example/callback", "a-valid-code-verifier-that-is-long-enough", null);
+        var result = await controller.Token("authorization_code", "invalid-code", "client-123", "https://client.example/callback", "a-valid-code-verifier-that-is-long-enough-extra", null);
 
         // Assert
         var badResult = Assert.IsType<BadRequestObjectResult>(result);

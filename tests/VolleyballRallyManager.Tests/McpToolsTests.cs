@@ -19,7 +19,9 @@ public class McpToolsTests
         _httpContextAccessorMock = new Mock<IHttpContextAccessor>();
         var claimsPrincipal = new ClaimsPrincipal(new ClaimsIdentity(new[]
         {
-            new Claim(ClaimTypes.Name, "testuser@stjago.edu")
+            new Claim(ClaimTypes.Name, "testuser@stjago.edu"),
+            new Claim(ClaimTypes.NameIdentifier, "test-user-id"),
+            new Claim(ClaimTypes.Role, "Administrator")
         }, "TestAuth"));
 
         var httpContext = new DefaultHttpContext
@@ -99,7 +101,7 @@ public class McpToolsTests
 
         // Assert
         Assert.NotNull(json);
-        Assert.Contains("MatchNumber\":1", json);
+        Assert.Contains("matchNumber\":1", json);
     }
 
     [Fact]
