@@ -1,9 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
 using VolleyballRallyManager.App.Models;
-using VolleyballRallyManager.Lib.Data;
 using VolleyballRallyManager.Lib.Models;
 using VolleyballRallyManager.Lib.Services;
 
@@ -15,13 +13,11 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
     {
         private readonly IActiveTournamentService _activeTournamentService;
         private readonly ITournamentService _tournamentService;
-        private readonly ApplicationDbContext _context;
         private readonly ILogger<ActiveTournamentController> _logger;
 
-        public ActiveTournamentController(IActiveTournamentService activeTournamentService, ApplicationDbContext context, ILogger<ActiveTournamentController> logger, ITournamentService tournamentService)
+        public ActiveTournamentController(IActiveTournamentService activeTournamentService, ILogger<ActiveTournamentController> logger, ITournamentService tournamentService)
         {
             _activeTournamentService = activeTournamentService;
-            _context = context;
             _logger = logger;
             _tournamentService = tournamentService;
         }

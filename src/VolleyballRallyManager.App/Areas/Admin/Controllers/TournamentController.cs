@@ -1,8 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using VolleyballRallyManager.App.Models;
-using VolleyballRallyManager.Lib.Data;
 using VolleyballRallyManager.Lib.Models;
 using VolleyballRallyManager.Lib.Services;
 
@@ -13,12 +11,9 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
     public class TournamentController : Controller
     {
         private readonly ITournamentService _tournamentService;
-        private readonly ApplicationDbContext _context;
-
-        public TournamentController(ITournamentService tournamentService, ApplicationDbContext context)
+        public TournamentController(ITournamentService tournamentService)
         {
             _tournamentService = tournamentService;
-            _context = context;
         }
 
         public async Task<IActionResult> Index()

@@ -32,7 +32,8 @@ public sealed class DivisionServiceTests
         await using var context = CreateContext();
         var division = new Division { Name = "Senior", ColorHex = "#008000" };
         context.Divisions.Add(division);
-        context.TournamentDivisions.Add(new TournamentDivision { TournamentId = Guid.NewGuid(), DivisionId = division.Id });
+        var tournament = new Tournament { Name = "Test", TournamentDate = DateTime.Now };
+        context.TournamentDivisions.Add(new TournamentDivision { TournamentId = tournament.Id, Tournament = tournament, DivisionId = division.Id, Division = division });
         await context.SaveChangesAsync();
         var service = new DivisionService(context, NullLogger<DivisionService>.Instance);
 
