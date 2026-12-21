@@ -62,7 +62,7 @@ public class MatchServiceTests
         };
 
         context.Matches.AddRange(match1, match2);
-        await context.SaveChangesAsync();
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var loggerChannelMock = new Mock<ILogger<TournamentChannel>>();
         var channel = new TournamentChannel(loggerChannelMock.Object);
@@ -73,7 +73,7 @@ public class MatchServiceTests
         await service.ResequenceByTimeAsync(tournamentId);
 
         // Assert
-        var resequencedMatches = await context.Matches.OrderBy(m => m.MatchNumber).ToListAsync();
+        var resequencedMatches = await context.Matches.OrderBy(m => m.MatchNumber).ToListAsync(TestContext.Current.CancellationToken);
         Assert.Equal(match2.Id, resequencedMatches[0].Id);
         Assert.Equal(1, resequencedMatches[0].MatchNumber);
         Assert.Equal(match1.Id, resequencedMatches[1].Id);
@@ -123,7 +123,7 @@ public class MatchServiceTests
         };
 
         context.Matches.AddRange(matchA, matchB);
-        await context.SaveChangesAsync();
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var loggerChannelMock = new Mock<ILogger<TournamentChannel>>();
         var channel = new TournamentChannel(loggerChannelMock.Object);
@@ -134,8 +134,8 @@ public class MatchServiceTests
         await service.ResequenceMatchesAsync(tournamentId, new List<Guid> { matchB.Id, matchA.Id });
 
         // Assert
-        var updatedMatchA = await context.Matches.FindAsync(matchA.Id);
-        var updatedMatchB = await context.Matches.FindAsync(matchB.Id);
+        var updatedMatchA = await context.Matches.FindAsync([matchA.Id], TestContext.Current.CancellationToken);
+        var updatedMatchB = await context.Matches.FindAsync([matchB.Id], TestContext.Current.CancellationToken);
 
         Assert.NotNull(updatedMatchA);
         Assert.NotNull(updatedMatchB);

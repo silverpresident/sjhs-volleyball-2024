@@ -27,7 +27,7 @@ public class SelectTeamsViewModel
     [ValidateNever]
     public List<TeamSelectionItem> Teams { get; set; } = new();
     [ValidateNever]
-    public string QualifyingFromRoundName { get; internal set; }
+    public string QualifyingFromRoundName { get; internal set; } = string.Empty;
 
     /// <summary>
     /// Nested class representing a team that can be selected

@@ -120,6 +120,10 @@ public class TournamentRoundsController : Controller
             }
 
             var viewModel = await _tournamentService.GetTournamentRoundDetailsAsync(id);
+            if (viewModel == null)
+            {
+                return NotFound();
+            }
             if (round.RoundNumber == 1)
             {
                 viewModel.Teams = viewModel.Teams.OrderBy(t => t.GroupName).ToList();
@@ -142,6 +146,11 @@ public class TournamentRoundsController : Controller
             if (!tournamentId.HasValue)
             {
                 var activeTournament = await _activeTournamentService.GetActiveTournamentAsync();
+                if (activeTournament == null)
+                {
+                    TempData["ErrorMessage"] = "No active tournament is configured.";
+                    return RedirectToAction(nameof(Index));
+                }
                 tournamentId = activeTournament.Id;
             }
 

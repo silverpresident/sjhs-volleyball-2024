@@ -685,11 +685,11 @@ public class MatchService : IMatchService
     {
         return await _context.MatchUpdates
             .Include(u => u.Match)
-                .ThenInclude(m => m.HomeTeam)
+                .ThenInclude(m => m!.HomeTeam)
             .Include(u => u.Match)
-                .ThenInclude(m => m.AwayTeam)
+                .ThenInclude(m => m!.AwayTeam)
             .Include(u => u.Match)
-                .ThenInclude(m => m.Round)
+                .ThenInclude(m => m!.Round)
             .OrderByDescending(u => u.CreatedAt)
             .Take(count)
             .ToListAsync();

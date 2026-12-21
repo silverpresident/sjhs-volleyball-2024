@@ -87,7 +87,7 @@ namespace VolleyballRallyManager.App.Controllers
                     }
                     else
                     {
-                        userName = user.UserName;
+                        userName = user.UserName ?? model.Email;
                     }
                 }
                 // Attempt to sign in with the provided credentials

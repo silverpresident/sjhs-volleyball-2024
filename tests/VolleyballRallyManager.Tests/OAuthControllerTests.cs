@@ -1,11 +1,11 @@
 using System.Security.Claims;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Moq;
 using VolleyballRallyManager.App.Controllers;
+using VolleyballRallyManager.Lib.Services;
 using Xunit;
 using IdentitySignInResult = Microsoft.AspNetCore.Identity.SignInResult;
 
@@ -14,7 +14,7 @@ namespace VolleyballRallyManager.Tests;
 public class OAuthControllerTests
 {
     private readonly Mock<UserManager<IdentityUser>> _userManagerMock;
-    private readonly Mock<SignInManager<IdentityUser>> _signInManagerMock;
+    private readonly Mock<IOAuthFlowService> _oauthFlowServiceMock;
     private readonly IConfiguration _configuration;
     private readonly Mock<ILogger<OAuthController>> _loggerMock;
 
@@ -23,9 +23,7 @@ public class OAuthControllerTests
         var userStoreMock = new Mock<IUserStore<IdentityUser>>();
         _userManagerMock = new Mock<UserManager<IdentityUser>>(userStoreMock.Object, null!, null!, null!, null!, null!, null!, null!, null!);
 
-        var contextAccessorMock = new Mock<IHttpContextAccessor>();
-        var userClaimsPrincipalFactoryMock = new Mock<IUserClaimsPrincipalFactory<IdentityUser>>();
-        _signInManagerMock = new Mock<SignInManager<IdentityUser>>(_userManagerMock.Object, contextAccessorMock.Object, userClaimsPrincipalFactoryMock.Object, null!, null!, null!, null!);
+        _oauthFlowServiceMock = new Mock<IOAuthFlowService>();
 
         var inMemorySettings = new Dictionary<string, string?>
         {
@@ -42,19 +40,20 @@ public class OAuthControllerTests
     }
 
     [Fact]
-    public async Task TokenEndpoint_ValidCredentials_ReturnsAccessToken()
+    public async Task TokenEndpoint_ValidAuthorizationCode_ReturnsAccessToken()
     {
         // Arrange
         var testUser = new IdentityUser { Id = "user-123", UserName = "admin@example.com", Email = "admin@example.com" };
-        _userManagerMock.Setup(m => m.FindByNameAsync("admin@example.com")).ReturnsAsync(testUser);
+        _userManagerMock.Setup(m => m.FindByIdAsync(testUser.Id)).ReturnsAsync(testUser);
         _userManagerMock.Setup(m => m.GetRolesAsync(testUser)).ReturnsAsync(new List<string> { "Administrator" });
-        _signInManagerMock.Setup(s => s.CheckPasswordSignInAsync(testUser, "vbr-admin123", false))
-            .ReturnsAsync(IdentitySignInResult.Success);
+        _oauthFlowServiceMock
+            .Setup(s => s.ConsumeAuthorizationCodeAsync("valid-code", "client-123", "https://client.example/callback", "a-valid-code-verifier-that-is-long-enough", null))
+            .ReturnsAsync(new OAuthAuthorizationGrant(testUser.Id));
 
-        var controller = new OAuthController(_userManagerMock.Object, _signInManagerMock.Object, _configuration, _loggerMock.Object);
+        var controller = new OAuthController(_userManagerMock.Object, _oauthFlowServiceMock.Object, _configuration, _loggerMock.Object);
 
         // Act
-        var result = await controller.Token("password", "admin@example.com", "vbr-admin123", null, null);
+        var result = await controller.Token("authorization_code", "valid-code", "client-123", "https://client.example/callback", "a-valid-code-verifier-that-is-long-enough", null);
 
         // Assert
         var okResult = Assert.IsType<OkObjectResult>(result);
@@ -65,18 +64,18 @@ public class OAuthControllerTests
     }
 
     [Fact]
-    public async Task TokenEndpoint_InvalidPassword_ReturnsBadRequest()
+    public async Task TokenEndpoint_InvalidAuthorizationCode_ReturnsBadRequest()
     {
         // Arrange
         var testUser = new IdentityUser { Id = "user-123", UserName = "admin@example.com", Email = "admin@example.com" };
-        _userManagerMock.Setup(m => m.FindByNameAsync("admin@example.com")).ReturnsAsync(testUser);
-        _signInManagerMock.Setup(s => s.CheckPasswordSignInAsync(testUser, "wrongpass", false))
-            .ReturnsAsync(IdentitySignInResult.Failed);
+        _oauthFlowServiceMock
+            .Setup(s => s.ConsumeAuthorizationCodeAsync("invalid-code", "client-123", "https://client.example/callback", "a-valid-code-verifier-that-is-long-enough", null))
+            .ReturnsAsync((OAuthAuthorizationGrant?)null);
 
-        var controller = new OAuthController(_userManagerMock.Object, _signInManagerMock.Object, _configuration, _loggerMock.Object);
+        var controller = new OAuthController(_userManagerMock.Object, _oauthFlowServiceMock.Object, _configuration, _loggerMock.Object);
 
         // Act
-        var result = await controller.Token("password", "admin@example.com", "wrongpass", null, null);
+        var result = await controller.Token("authorization_code", "invalid-code", "client-123", "https://client.example/callback", "a-valid-code-verifier-that-is-long-enough", null);
 
         // Assert
         var badResult = Assert.IsType<BadRequestObjectResult>(result);

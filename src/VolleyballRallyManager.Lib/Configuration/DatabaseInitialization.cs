@@ -96,7 +96,7 @@ namespace VolleyballRallyManager.Lib.Configuration
             var config = serviceProvider.GetRequiredService<IConfiguration>();
             var userManager = serviceProvider.GetRequiredService<UserManager<IdentityUser>>();
         
-            var defaultUsers = config.GetSection("VolleyBallRallyManager:DefaultUsers").Get<DefaultUser[]>();
+            var defaultUsers = config.GetSection("VolleyBallRallyManager:DefaultUsers").Get<DefaultUser[]>() ?? [];
             foreach (var defaultUser in defaultUsers)
             {
                 if (string.IsNullOrEmpty(defaultUser.Email))
@@ -294,9 +294,9 @@ namespace VolleyballRallyManager.Lib.Configuration
             {
                 new { Name = "Lobby", Description = "General communication", RoomType = ChatRoomType.Public, RequiredRole = (string?)null },
                 new { Name = "Management", Description = "For key organizers", RoomType = ChatRoomType.Private, RequiredRole = (string?)null },
-                new { Name = "Judges and Referees", Description = "For official referee communications", RoomType = ChatRoomType.RoleBased, RequiredRole = "Referee" },
-                new { Name = "Scorers", Description = "For official score-keeping communications", RoomType = ChatRoomType.RoleBased, RequiredRole = "Scorekeeper" },
-                new { Name = "Announcers", Description = "For official announcer communications", RoomType = ChatRoomType.RoleBased, RequiredRole = "Announcer" },
+                new { Name = "Judges and Referees", Description = "For official referee communications", RoomType = ChatRoomType.RoleBased, RequiredRole = (string?)"Referee" },
+                new { Name = "Scorers", Description = "For official score-keeping communications", RoomType = ChatRoomType.RoleBased, RequiredRole = (string?)"Scorekeeper" },
+                new { Name = "Announcers", Description = "For official announcer communications", RoomType = ChatRoomType.RoleBased, RequiredRole = (string?)"Announcer" },
                 new { Name = "Support", Description = "For support staff to handle escalated issues", RoomType = ChatRoomType.Private, RequiredRole = (string?)null }
             };
 
