@@ -43,7 +43,7 @@ public sealed class OAuthController : ControllerBase
     public async Task<IActionResult> Authorize([FromQuery] string response_type, [FromQuery] string client_id, [FromQuery] string redirect_uri,
         [FromQuery] string code_challenge, [FromQuery] string code_challenge_method, [FromQuery] string? state, [FromQuery] string? resource, CancellationToken cancellationToken)
     {
-        if (response_type != "code" || code_challenge_method != "S256" ||
+        if (response_type != "code" || code_challenge_method != "S256" || code_challenge.Length != 43 ||
             !await _oauthFlowService.IsRedirectUriRegisteredAsync(client_id, redirect_uri, cancellationToken))
             return BadRequest(new { error = "invalid_request" });
 
@@ -71,7 +71,8 @@ public sealed class OAuthController : ControllerBase
     public async Task<IActionResult> Token([FromForm] string grant_type, [FromForm] string? code, [FromForm] string? client_id,
         [FromForm] string? redirect_uri, [FromForm] string? code_verifier, [FromForm] string? resource)
     {
-        if (grant_type != "authorization_code" || code is null || client_id is null || redirect_uri is null || code_verifier is null)
+        if (grant_type != "authorization_code" || code is null || client_id is null || redirect_uri is null ||
+            code_verifier is null || code_verifier.Length is < 43 or > 128)
             return BadRequest(new { error = "invalid_grant" });
         var grant = await _oauthFlowService.ConsumeAuthorizationCodeAsync(code, client_id, redirect_uri, code_verifier, resource);
         if (grant is null)

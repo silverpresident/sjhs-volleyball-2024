@@ -27,6 +27,7 @@ namespace VolleyballRallyManager.Lib.Configuration
             {
                 var logger = scope.ServiceProvider.GetRequiredService<ILogger<ApplicationDbContext>>();
                 logger.LogError(ex, "An error occurred while applying EF Core migrations.");
+                throw;
             }
             // Seed initial data if needed
             try
@@ -37,8 +38,8 @@ namespace VolleyballRallyManager.Lib.Configuration
             }
             catch (Exception ex)
             {
-                var logger = scope.ServiceProvider.GetRequiredService<ILogger>();
-                logger.LogError(ex, "An error occurred while seeding the database.");
+                var seedLogger = scope.ServiceProvider.GetRequiredService<ILogger>();
+                seedLogger.LogError(ex, "An error occurred while seeding the database.");
             }
             try
             {
@@ -46,8 +47,8 @@ namespace VolleyballRallyManager.Lib.Configuration
             }
             catch (Exception ex)
             {
-                var logger = scope.ServiceProvider.GetRequiredService<ILogger>();
-                logger.LogError(ex, "An error occurred while seeding the database.");
+                var seedLogger = scope.ServiceProvider.GetRequiredService<ILogger>();
+                seedLogger.LogError(ex, "An error occurred while seeding the database.");
             }
             try
             {
@@ -56,8 +57,8 @@ namespace VolleyballRallyManager.Lib.Configuration
             }
             catch (Exception ex)
             {
-                var logger = scope.ServiceProvider.GetRequiredService<ILogger>();
-                logger.LogError(ex, "An error occurred while seeding chat rooms.");
+                var seedLogger = scope.ServiceProvider.GetRequiredService<ILogger>();
+                seedLogger.LogError(ex, "An error occurred while seeding chat rooms.");
             }
             try
             {
@@ -70,8 +71,8 @@ namespace VolleyballRallyManager.Lib.Configuration
             }
             catch (Exception ex)
             {
-                var logger = scope.ServiceProvider.GetRequiredService<ILogger>();
-                logger.LogError(ex, "An error occurred while seeding the database.");
+                var seedLogger = scope.ServiceProvider.GetRequiredService<ILogger>();
+                seedLogger.LogError(ex, "An error occurred while seeding the database.");
             }
 
         }

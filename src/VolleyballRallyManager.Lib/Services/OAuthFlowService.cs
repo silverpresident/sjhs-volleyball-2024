@@ -31,12 +31,20 @@ public sealed class OAuthFlowService : IOAuthFlowService
     }
 
     /// <inheritdoc />
-    public Task<bool> IsRedirectUriRegisteredAsync(string clientId, string redirectUri, CancellationToken cancellationToken = default) =>
-        _db.OAuthClients.AsNoTracking().AnyAsync(client => client.ClientId == clientId && client.RedirectUrisJson.Contains(JsonSerializer.Serialize(redirectUri)), cancellationToken);
+    public async Task<bool> IsRedirectUriRegisteredAsync(string clientId, string redirectUri, CancellationToken cancellationToken = default)
+    {
+        var registeredUris = await _db.OAuthClients.AsNoTracking()
+            .Where(client => client.ClientId == clientId)
+            .Select(client => client.RedirectUrisJson)
+            .SingleOrDefaultAsync(cancellationToken);
+        return registeredUris is not null &&
+            (JsonSerializer.Deserialize<string[]>(registeredUris)?.Contains(redirectUri, StringComparer.Ordinal) ?? false);
+    }
 
     /// <inheritdoc />
     public async Task<string> CreateAuthorizationCodeAsync(string userId, string clientId, string redirectUri, string codeChallenge, string? resource, CancellationToken cancellationToken = default)
     {
+        await _db.OAuthAuthorizationCodes.Where(item => item.ExpiresAt <= DateTime.Now).ExecuteDeleteAsync(cancellationToken);
         var code = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
         _db.OAuthAuthorizationCodes.Add(new OAuthAuthorizationCode
         {
@@ -57,7 +65,9 @@ public sealed class OAuthFlowService : IOAuthFlowService
             return null;
 
         var expected = Base64UrlEncode(SHA256.HashData(Encoding.ASCII.GetBytes(codeVerifier)));
-        if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(expected), Encoding.ASCII.GetBytes(stored.CodeChallenge))) return null;
+        var expectedBytes = Encoding.ASCII.GetBytes(expected);
+        var challengeBytes = Encoding.ASCII.GetBytes(stored.CodeChallenge);
+        if (expectedBytes.Length != challengeBytes.Length || !CryptographicOperations.FixedTimeEquals(expectedBytes, challengeBytes)) return null;
 
         var grant = new OAuthAuthorizationGrant(stored.UserId);
         _db.OAuthAuthorizationCodes.Remove(stored);

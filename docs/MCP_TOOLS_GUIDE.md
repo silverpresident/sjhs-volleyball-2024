@@ -19,6 +19,8 @@ Authentication: OAuth 2.1 authorization code with PKCE (JWT Bearer token via `Au
 
 MCP clients should use their built-in OAuth flow. The former password grant is removed; MCP clients must not collect or send the user's site password directly.
 
+Client registrations and hashed, short-lived authorization codes are stored in SQL Server (`OAuthClients` and `OAuthAuthorizationCodes`). The app applies pending EF Core migrations during startup before database seeding; startup fails if a migration cannot be applied.
+
 ---
 
 ## System Tools Directory
