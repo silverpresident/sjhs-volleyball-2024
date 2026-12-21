@@ -54,6 +54,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IRanksService, RanksService>();
         services.AddScoped<ITournamentRoundService, TournamentRoundService>();
         services.AddScoped<IChatService, ChatService>();
+        services.AddScoped<IOAuthFlowService, OAuthFlowService>();
         services.AddScoped<ISignalRNotificationService, SignalRNotificationService>();
         services.AddSingleton<GroupService>();
 

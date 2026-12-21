@@ -28,6 +28,8 @@ namespace VolleyballRallyManager.Lib.Data
         public DbSet<ChatRoom> ChatRooms { get; set; }
         public DbSet<ChatMessage> ChatMessages { get; set; }
         public DbSet<ChatRoomMembership> ChatRoomMemberships { get; set; }
+        public DbSet<OAuthClient> OAuthClients { get; set; }
+        public DbSet<OAuthAuthorizationCode> OAuthAuthorizationCodes { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -264,6 +266,18 @@ namespace VolleyballRallyManager.Lib.Data
             builder.Entity<ChatRoomMembership>()
                 .HasIndex(crm => new { crm.UserId, crm.ChatRoomId })
                 .IsUnique();
+
+            builder.Entity<OAuthClient>().HasIndex(client => client.ClientId).IsUnique();
+            builder.Entity<OAuthClient>().Property(client => client.ClientId).HasMaxLength(64).IsRequired();
+            builder.Entity<OAuthClient>().Property(client => client.RedirectUrisJson).IsRequired();
+            builder.Entity<OAuthAuthorizationCode>().HasIndex(code => code.CodeHash).IsUnique();
+            builder.Entity<OAuthAuthorizationCode>().HasIndex(code => code.ExpiresAt);
+            builder.Entity<OAuthAuthorizationCode>().Property(code => code.CodeHash).HasMaxLength(64).IsRequired();
+            builder.Entity<OAuthAuthorizationCode>().Property(code => code.ClientId).HasMaxLength(64).IsRequired();
+            builder.Entity<OAuthAuthorizationCode>().Property(code => code.UserId).HasMaxLength(450).IsRequired();
+            builder.Entity<OAuthAuthorizationCode>().Property(code => code.RedirectUri).HasMaxLength(2048).IsRequired();
+            builder.Entity<OAuthAuthorizationCode>().Property(code => code.CodeChallenge).HasMaxLength(128).IsRequired();
+            builder.Entity<OAuthAuthorizationCode>().Property(code => code.Resource).HasMaxLength(2048);
 
         }
     }
