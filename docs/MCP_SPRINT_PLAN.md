@@ -1,61 +1,19 @@
-# Model Context Protocol (MCP) Integration - Sprint Plan & Execution Log
+# MCP integration status
 
-This document outlines the sprint plan, system tools directory, and execution status for MCP tool integration in the ST JAGO Volleyball Rally Manager project.
+## Architecture
 
----
+- The MCP server is mapped at `/mcp` and registered through `ServiceCollectionExtensions`.
+- Public MCP clients use OAuth authorization code with PKCE. Discovery is at `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server`; dynamic registration is `POST /oauth/register`.
+- OAuth clients and hashed, short-lived authorization codes are persisted through `IOAuthFlowService`.
+- MCP calls require an authenticated Identity principal. Mutations apply role checks, use stable user IDs for audit where supported, and chat operations check room access.
 
-## Architecture Overview
+## Tool coverage
 
-1. **MCP Server Integration**:
-   - Built on `ModelContextProtocol.AspNetCore` v2.2.0.
-   - Endpoint: `/mcp` mapped in `Program.cs`.
-2. **OAuth 2.1 & Token Authentication**:
-   - Protected resource and authorization server metadata are published under `/.well-known/`.
-   - Public MCP clients use dynamic registration and authorization code with PKCE through `/oauth/register`, `/oauth/authorize`, and `/oauth/token`.
-   - `OAuthClients` and hashed, five-minute `OAuthAuthorizationCodes` are persisted through `IOAuthFlowService` in SQL Server.
-   - MCP requests accept Identity cookies or validated OAuth JWT bearer tokens.
-   - EF Core migrations run before database seeding at startup; migration failure stops startup.
-3. **User Context Execution**:
-   - MCP tools access `IHttpContextAccessor` to retrieve the authenticated user's `ClaimsPrincipal` (`User.Identity.Name`, `ClaimTypes.NameIdentifier`, `ClaimTypes.Role`).
-   - Audit fields (`CreatedBy`, `UpdatedBy`) and authorization checks execute strictly on behalf of the calling user.
-4. **Tool Organization**:
-   - Stored in `src/VolleyballRallyManager.Lib/McpTools/`.
-   - Grouped logically by domain into dedicated files.
+The original team, match, tournament-round, announcement, bulletin, and chat tool groups have been expanded. MCP also exposes active tournament, tournament administration, division CRUD, round template, and user management operations. Consult [MCP-TOOLS.md](MCP-TOOLS.md) for the current domain inventory and [MCP_TOOLS_GUIDE.md](MCP_TOOLS_GUIDE.md) for shared behavior.
 
----
+MCP-created users have no password set. Password reset and credential changes remain in the Identity account flow.
 
-## Sprint Breakdown
+## Verification
 
-### Sprint 1: Infrastructure, Authentication & Endpoint Configuration
-- **Status**: [x] Completed
-- **Deliverables**:
-  - Implement `/oauth/token` and `/oauth/authorize` in `OAuthController.cs`.
-  - Configure JWT Bearer authentication in `AuthenticationExtensions.cs`.
-  - Map `/mcp` endpoint with dual authentication policy in `Program.cs`.
-
-### Sprint 2: Core Domain MCP Tools Development
-- **Status**: [x] Completed
-- **Deliverables**:
-  - **Teams Tools** (`TeamsMcpTools.cs`): `get_teams`, `get_team_by_id`, `create_team`, `update_team`, `delete_team`.
-  - **Matches Tools** (`MatchesMcpTools.cs`): `get_matches`, `get_match_details`, `update_match_score`, `assign_court`, `dispute_match`.
-  - **Tournament Rounds Tools** (`TournamentRoundsMcpTools.cs`): `get_tournament_rounds`, `get_tournament_round_details`, `finalize_tournament_round`.
-
-### Sprint 3: Communication & Queue MCP Tools Development
-- **Status**: [x] Completed
-- **Deliverables**:
-  - **Announcements Tools** (`AnnouncementsMcpTools.cs`): `get_announcements`, `create_announcement`, `call_announcement`.
-  - **Bulletins Tools** (`BulletinsMcpTools.cs`): `get_bulletins`, `create_bulletin`, `update_bulletin`, `delete_bulletin`.
-  - **Chat Tools** (`ChatMcpTools.cs`): `get_chat_rooms`, `get_recent_chat_messages`, `send_chat_message`.
-
-### Sprint 4: Documentation, Verification & Guidelines Integration
-- **Status**: [x] Completed
-- **Deliverables**:
-  - Comprehensive MCP tool documentation in `docs/MCP_TOOLS_GUIDE.md`.
-  - Directive added to `AGENTS.md` specifying mandatory MCP tools for all core system functions.
-  - Automated unit tests in `VolleyballRallyManager.Tests/McpToolsTests.cs` verifying MCP tools operation and user context propagation.
-
----
-
-## Verification Summary
-- **Compilation**: `dotnet build` passes with 0 errors.
-- **Unit Tests**: `dotnet test` passes 9/9 tests cleanly, including all MCP tool tests.
+- `dotnet build VolleyballRallyManager.sln --no-restore` succeeds with 0 errors; the build reports 20 nullable warnings in existing app views/controllers.
+- Tests were not run as part of the latest MCP documentation and implementation pass.

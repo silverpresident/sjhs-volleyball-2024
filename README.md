@@ -262,7 +262,8 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 - [User Management Guide](docs/USER_MANAGEMENT_GUIDE.md) - User administration documentation
 - [Scoring Channel](docs/SCORING_CHANNEL.md) - Match scoring system documentation
 - [Authentication Setup](docs/AUTHENTICATION_SETUP.md) - OAuth configuration guide
-- [MCP Tools Guide](docs/MCP_TOOLS_GUIDE.md) - MCP OAuth discovery, PKCE login, persisted client registrations, and available tools
+- [MCP Tools Guide](docs/MCP_TOOLS_GUIDE.md) - MCP authentication, authorization, and response behavior
+- [MCP Tool Catalog](docs/MCP-TOOLS.md) - MCP tool groups and supported operations
 
 ## Support
 
