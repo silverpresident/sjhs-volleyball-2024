@@ -17,6 +17,7 @@
     pkgs.sqlcmd
     pkgs.icu
     pkgs.openssl
+    pkgs.sudo
   ];
 
   # Sets environment variables in the workspace

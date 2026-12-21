@@ -1,6 +1,7 @@
 {
     "recommendations": [
         "saoudrizwan.claude-dev",
-        "kilocode.kilo-code"
+        "kilocode.kilo-code",
+        "openai.chatgpt"
     ]
 }
