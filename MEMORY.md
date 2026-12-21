@@ -2,8 +2,11 @@
 
 - MCP endpoint: `/mcp`; public clients use OAuth authorization code with PKCE and Identity login. Discovery: `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server`; registration: `/oauth/register`.
 - OAuth client registrations and hashed, expiring authorization codes are stored in SQL Server via `IOAuthFlowService` (`OAuthClients`, `OAuthAuthorizationCodes`).
+- MCP OAuth registration uses RFC 7591 snake_case JSON and returns 201; HTTP redirect URIs are limited to loopback hosts, and loopback port changes are allowed during callback matching. `/mcp` bearer challenges return 401 with protected-resource metadata. Access-token audience is the exact `/mcp` resource URL.
+- MCP OAuth details and the local-versus-live verification boundary are documented in `docs/MCP_TOOLS_GUIDE.md`.
 - MCP tool registration is in `src/VolleyballRallyManager.Lib/Configuration/ServiceCollectionExtensions.cs`; tool classes are in `src/VolleyballRallyManager.Lib/McpTools/`.
 - MCP writes use authenticated Identity IDs and role checks; chat access is checked per room. Results use the `McpJson` success/error envelope. See `docs/MCP-TOOLS.md` and `docs/MCP_TOOLS_GUIDE.md`.
 - Division CRUD uses `IDivisionService`/`DivisionService`; deletion is blocked while referenced by tournament divisions, team divisions, or tournament rounds.
 - MCP-created Identity users have no password set; credentials and password resets are not exposed by MCP tools.
 - `DatabaseInitialization.InitializeDatabaseAsync` applies EF Core migrations before seeding. Migration errors propagate and prevent app startup.
+- `TournamentService.CreateTournamentAsync` deactivates any other active tournaments when creating an active tournament; `SetActiveTournamentAsync` similarly makes the selected tournament the only active one.

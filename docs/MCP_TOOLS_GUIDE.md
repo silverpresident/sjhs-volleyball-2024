@@ -14,6 +14,12 @@ MCP requests require an authenticated Identity cookie or OAuth bearer token. Pub
 
 Client registrations and hashed, short-lived authorization codes are stored in SQL Server (`OAuthClients` and `OAuthAuthorizationCodes`). The former password grant is not supported. Clients must use the browser based authorization flow.
 
+Unauthenticated requests to `/mcp` receive a 401 bearer challenge with `resource_metadata` pointing to the protected-resource document and the `mcp` scope. Cookie authentication must not turn this endpoint's challenge into a login redirect. Browser navigation to `/oauth/authorize` uses the Identity login flow. Protected-resource metadata is available at both `/.well-known/oauth-protected-resource` and the path-suffixed `/.well-known/oauth-protected-resource/mcp`.
+
+`POST /oauth/register` accepts RFC 7591 snake_case fields, including `client_name`, `redirect_uris`, `grant_types`, `response_types`, and `token_endpoint_auth_method`. Public clients use `token_endpoint_auth_method: "none"`. Successful registration returns 201 with a generated `client_id`. HTTPS redirect URIs are accepted. HTTP is accepted for `localhost` and `127.0.0.1` loopback callbacks with an explicit port. For loopback callbacks, authorization matching allows the callback port to vary while retaining the registered scheme, host, path, query, and fragment.
+
+Authorization codes are single-use, expire after five minutes, and require a PKCE S256 verifier at the token endpoint. A token is issued for the `/mcp` resource URL and the bearer handler checks its audience against that URL. A supplied `resource` must match the current MCP resource URL.
+
 Tool calls require an authenticated HTTP context and a stable Identity user ID. Administrative and operational mutations check the caller's roles. Chat room and message access is checked using the authenticated user's ID and role claims. A request without the expected identity or role is rejected by the tool or MCP endpoint.
 
 ## Tool groups
@@ -52,4 +58,4 @@ MCP-created Identity users have no password set. Password reset and credential c
 
 ## Verification
 
-Compile the solution with `dotnet build VolleyballRallyManager.sln`. MCP authorization behavior, tool discovery, and service calls should also be covered by focused integration tests when modifying this surface.
+Compile the solution with `dotnet build VolleyballRallyManager.sln`. For changes to MCP authorization, verify unauthenticated and invalid-token `/mcp` requests return 401 with the bearer challenge, then exercise registration, browser authorization, token exchange, and an MCP initialize request. A successful local build does not confirm the Azure-hosted OAuth flow or goose client behavior.
