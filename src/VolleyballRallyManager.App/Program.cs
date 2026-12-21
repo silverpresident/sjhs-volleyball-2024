@@ -57,9 +57,30 @@ app.UseAuthorization();
 // Map MCP Server endpoint - requires authentication via Cookie or OAuth JwtBearer
 app.MapMcp("/mcp")
    .RequireAuthorization(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
-       .AddAuthenticationSchemes(IdentityConstants.ApplicationScheme, JwtBearerDefaults.AuthenticationScheme)
+       .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme, IdentityConstants.ApplicationScheme)
        .RequireAuthenticatedUser()
        .Build());
+
+app.MapGet("/.well-known/oauth-protected-resource", (HttpRequest request) => Results.Json(new
+{
+    resource = $"{request.Scheme}://{request.Host}/mcp",
+    authorization_servers = new[] { $"{request.Scheme}://{request.Host}" },
+    bearer_methods_supported = new[] { "header" },
+    scopes_supported = new[] { "mcp" }
+})).AllowAnonymous();
+
+app.MapGet("/.well-known/oauth-authorization-server", (HttpRequest request) => Results.Json(new
+{
+    issuer = $"{request.Scheme}://{request.Host}",
+    authorization_endpoint = $"{request.Scheme}://{request.Host}/oauth/authorize",
+    token_endpoint = $"{request.Scheme}://{request.Host}/oauth/token",
+    registration_endpoint = $"{request.Scheme}://{request.Host}/oauth/register",
+    response_types_supported = new[] { "code" },
+    grant_types_supported = new[] { "authorization_code" },
+    code_challenge_methods_supported = new[] { "S256" },
+    token_endpoint_auth_methods_supported = new[] { "none" },
+    scopes_supported = new[] { "mcp" }
+})).AllowAnonymous();
 
 /*
 app.MapAreaControllerRoute(

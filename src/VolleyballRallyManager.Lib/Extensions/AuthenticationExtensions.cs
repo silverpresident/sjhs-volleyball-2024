@@ -95,6 +95,17 @@ namespace VolleyballRallyManager.Lib.Extensions
                     ValidAudience = jwtAudience,
                     IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret))
                 };
+                options.Events = new JwtBearerEvents
+                {
+                    OnChallenge = context =>
+                    {
+                        context.HandleResponse();
+                        context.Response.StatusCode = 401;
+                        var metadata = $"{context.Request.Scheme}://{context.Request.Host}/.well-known/oauth-protected-resource";
+                        context.Response.Headers.WWWAuthenticate = $"Bearer resource_metadata=\"{metadata}\", scope=\"mcp\"";
+                        return Task.CompletedTask;
+                    }
+                };
             })
             .AddGoogle(options =>
             {

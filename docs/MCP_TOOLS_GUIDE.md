@@ -3,31 +3,21 @@
 This guide describes all Model Context Protocol (MCP) server endpoints and system tools provided by ST JAGO Volleyball Rally Manager.
 
 MCP Server Endpoint: `/mcp`
-Authentication: OAuth 2.0 (JWT Bearer token via `Authorization: Bearer <token>`) or Session Cookie.
+Authentication: OAuth 2.1 authorization code with PKCE (JWT Bearer token via `Authorization: Bearer <token>`). MCP clients can discover the authorization server and register automatically through the OAuth metadata endpoints.
 
 ---
 
 ## Authentication & Token Acquisition
 
-### Obtaining an OAuth 2.0 Token
-Send a POST request to `/oauth/token`:
+### OAuth discovery
 
-```http
-POST /oauth/token
-Content-Type: application/x-www-form-urlencoded
+- Protected resource metadata: `/.well-known/oauth-protected-resource`
+- Authorization server metadata: `/.well-known/oauth-authorization-server`
+- Dynamic client registration: `POST /oauth/register`
+- Authorization: `/oauth/authorize` (uses the existing Identity login)
+- Token exchange: `POST /oauth/token` (authorization code + PKCE S256)
 
-grant_type=password&username=admin@example.com&password=vbr-admin123
-```
-
-**Response:**
-```json
-{
-  "access_token": "eyJhbGciOiJIUzI1Ni...",
-  "token_type": "Bearer",
-  "expires_in": 43200,
-  "scope": "mcp"
-}
-```
+MCP clients should use their built-in OAuth flow. The former password grant is removed; MCP clients must not collect or send the user's site password directly.
 
 ---
 
