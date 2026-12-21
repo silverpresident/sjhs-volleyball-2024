@@ -28,6 +28,9 @@
       "ms-dotnettools.vscode-dotnet-runtime"
       "muhammad-sammy.csharp"
       "saoudrizwan.claude-dev"
+      "openai.chatgpt"
+      "ms-dotnettools.csharp"
+      "gruntfuggly.todo-tree"
     ];
 
     # Enable previews
