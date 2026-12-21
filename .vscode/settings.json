@@ -1,4 +1,5 @@
 {
+    "locale": "en",
     "IDX.aI.enableInlineCompletion": true,
     "IDX.aI.enableCodebaseIndexing": false
 }
