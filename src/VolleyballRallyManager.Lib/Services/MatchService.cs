@@ -47,6 +47,25 @@ public class MatchService : IMatchService
         }
     }
 
+    public async Task<List<Match>> GetTournamentScheduleAsync(Guid tournamentId, Guid? divisionId = null)
+    {
+        var query = _context.Matches
+            .AsNoTracking()
+            .Include(m => m.HomeTeam)
+            .Include(m => m.AwayTeam)
+            .Include(m => m.Round)
+            .Include(m => m.Division)
+            .Include(m => m.Sets)
+            .Where(m => m.TournamentId == tournamentId);
+
+        if (divisionId.HasValue && divisionId.Value != Guid.Empty)
+        {
+            query = query.Where(m => m.DivisionId == divisionId.Value);
+        }
+
+        return await query.OrderBy(m => m.CourtLocation).ThenBy(m => m.ScheduledTime).ToListAsync();
+    }
+
     public async Task<List<Match>> GetMatchesAsync()
     {
         try

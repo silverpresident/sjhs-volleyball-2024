@@ -1,21 +1,18 @@
 using Microsoft.AspNetCore.Mvc;
 using VolleyballRallyManager.App.Models;
 using VolleyballRallyManager.Lib.Common;
-using VolleyballRallyManager.Lib.Data;
 using VolleyballRallyManager.Lib.Services;
 
 namespace VolleyballRallyManager.App.Controllers;
 
 public class HomeController : Controller
 {
-    private readonly ApplicationDbContext _context;
     private readonly ILogger<HomeController> _logger;
     private readonly IActiveTournamentService _activeTournamentService;
     private readonly IBulletinService _bulletinService;
 
-    public HomeController(ApplicationDbContext context, IActiveTournamentService activeTournamentService, ILogger<HomeController> logger, IBulletinService bulletinService)
+    public HomeController(IActiveTournamentService activeTournamentService, ILogger<HomeController> logger, IBulletinService bulletinService)
     {
-        _context = context;
         _logger = logger;
         _activeTournamentService = activeTournamentService;
         _bulletinService = bulletinService;

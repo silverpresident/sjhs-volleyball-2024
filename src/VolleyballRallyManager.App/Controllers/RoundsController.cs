@@ -1,7 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using VolleyballRallyManager.App.Models;
-using VolleyballRallyManager.Lib.Data;
 using VolleyballRallyManager.Lib.Models;
 using VolleyballRallyManager.Lib.Services;
 
@@ -14,18 +12,18 @@ public class RoundsController : Controller
 {
     private readonly IActiveTournamentService _activeTournamentService;
     private readonly ITournamentService _tournamentService;
-    private readonly ApplicationDbContext _context;
+    private readonly IMatchService _matchService;
     private readonly ILogger<RoundsController> _logger;
 
     public RoundsController(
         IActiveTournamentService activeTournamentService,
         ITournamentService tournamentService,
-        ApplicationDbContext context,
+        IMatchService matchService,
         ILogger<RoundsController> logger)
     {
         _activeTournamentService = activeTournamentService;
         _tournamentService = tournamentService;
-        _context = context;
+        _matchService = matchService;
         _logger = logger;
     }
 
@@ -132,23 +130,7 @@ public class RoundsController : Controller
                 return View(new List<Match>());
             }
 
-            var query = _context.Matches
-                .Include(m => m.HomeTeam)
-                .Include(m => m.AwayTeam)
-                .Include(m => m.Round)
-                .Include(m => m.Division)
-                .Include(m => m.Sets)
-                .Where(m => m.TournamentId == activeTournament.Id);
-
-            if (divisionId.HasValue && divisionId.Value != Guid.Empty)
-            {
-                query = query.Where(m => m.DivisionId == divisionId.Value);
-            }
-
-            var matches = await query
-                .OrderBy(m => m.CourtLocation)
-                .ThenBy(m => m.ScheduledTime)
-                .ToListAsync();
+            var matches = await _matchService.GetTournamentScheduleAsync(activeTournament.Id, divisionId);
 
             ViewBag.Divisions = await _activeTournamentService.GetTournamentDivisionsAsync();
             ViewBag.SelectedDivisionId = divisionId;

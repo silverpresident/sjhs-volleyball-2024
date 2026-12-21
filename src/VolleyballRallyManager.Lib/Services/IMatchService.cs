@@ -21,6 +21,9 @@ public interface IMatchService
     /// <returns>List of all matches.</returns>
     Task<List<Match>> GetMatchesAsync();
 
+    /// <summary>Gets scheduled matches for a tournament, optionally filtered by division.</summary>
+    Task<List<Match>> GetTournamentScheduleAsync(Guid tournamentId, Guid? divisionId = null);
+
     /// <summary>
     /// Gets all matches currently in progress.
     /// </summary>

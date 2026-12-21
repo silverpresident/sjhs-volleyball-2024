@@ -1,8 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using VolleyballRallyManager.Lib.Data;
 using VolleyballRallyManager.Lib.Models;
+using VolleyballRallyManager.Lib.Services;
 
 namespace VolleyballRallyManager.App.Areas.Admin.Controllers
 {
@@ -10,19 +9,19 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
     [Authorize]
     public class DivisionsController : Controller
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IDivisionService _divisionService;
         private readonly ILogger<DivisionsController> _logger;
 
-        public DivisionsController(ApplicationDbContext context, ILogger<DivisionsController> logger)
+        public DivisionsController(IDivisionService divisionService, ILogger<DivisionsController> logger)
         {
-            _context = context;
+            _divisionService = divisionService;
             _logger = logger;
         }
 
         // GET: Admin/Divisions
         public async Task<IActionResult> Index()
         {
-            return View(await _context.Divisions.AsNoTracking().ToListAsync());
+            return View(await _divisionService.GetAllAsync());
         }
 
         // GET: Admin/Divisions/Details/5
@@ -33,9 +32,7 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
                 return NotFound();
             }
 
-            var division = await _context.Divisions
-                .AsNoTracking()
-                .FirstOrDefaultAsync(m => m.Id == id);
+            var division = await _divisionService.GetByIdAsync(id.Value);
             if (division == null)
             {
                 return NotFound();
@@ -53,12 +50,11 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
         // POST: Admin/Divisions/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Id,Name")] Division division)
+        public async Task<IActionResult> Create([Bind("Id,Name,ColorHex")] Division division)
         {
             if (ModelState.IsValid)
             {
-                _context.Add(division);
-                await _context.SaveChangesAsync();
+                await _divisionService.CreateAsync(division.Name, division.ColorHex, User.Identity?.Name ?? "system");
                 return RedirectToAction(nameof(Index));
             }
             return View(division);
@@ -72,7 +68,7 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
                 return NotFound();
             }
 
-            var division = await _context.Divisions.FindAsync(id);
+            var division = await _divisionService.GetByIdAsync(id.Value);
             if (division == null)
             {
                 return NotFound();
@@ -83,7 +79,7 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
         // POST: Admin/Divisions/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(Guid id, [Bind("Id,Name")] Division model)
+        public async Task<IActionResult> Edit(Guid id, [Bind("Id,Name,ColorHex")] Division model)
         {
             if (id != model.Id)
             {
@@ -94,18 +90,16 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
             {
                 try
                 {
-                    var division = await _context.Divisions.FindAsync(id);
+                    var division = await _divisionService.GetByIdAsync(id);
                     if (division == null)
                     {
                         return NotFound();
                     }
-                    division.Name = model.Name;
-                    division.UpdatedAt = DateTime.Now;
-                    await _context.SaveChangesAsync();
+                    await _divisionService.UpdateAsync(id, model.Name, model.ColorHex, User.Identity?.Name ?? "system");
                 }
                 catch (DbUpdateConcurrencyException)
                 {
-                    if (!DivisionExists(model.Id))
+                    if (!await DivisionExists(model.Id))
                     {
                         return NotFound();
                     }
@@ -127,9 +121,7 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
                 return NotFound();
             }
 
-            var division = await _context.Divisions
-                .AsNoTracking()
-                .FirstOrDefaultAsync(m => m.Id == id);
+            var division = await _divisionService.GetByIdAsync(id.Value);
             if (division == null)
             {
                 return NotFound();
@@ -145,31 +137,12 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
         {
             try
             {
-                var division = await _context.Divisions.FindAsync(id);
-                if (division != null)
+                var deleted = await _divisionService.DeleteAsync(id);
+                if (!deleted)
                 {
-                    // Check if division is used in tournaments
-                    var hasTournamentDivisions = await _context.TournamentDivisions
-                        .AnyAsync(td => td.DivisionId == id);
-                    
-                    // Check if division has teams
-                    var hasTeams = await _context.TournamentTeamDivisions
-                        .AnyAsync(ttd => ttd.DivisionId == id);
-                    
-                    // Check if division has rounds
-                    var hasRounds = await _context.TournamentRounds
-                        .AnyAsync(tr => tr.DivisionId == id);
-                    
-                    if (hasTournamentDivisions || hasTeams || hasRounds)
-                    {
-                        TempData["Error"] = "Cannot delete division. It is being used in tournaments, teams, or rounds.";
-                        _logger.LogWarning("Attempted to delete division {DivisionId} which is in use", id);
-                        return RedirectToAction(nameof(Index));
-                    }
-                    
-                    _context.Divisions.Remove(division);
+                    TempData["Error"] = "Cannot delete division. It may be missing or used in tournaments, teams, or rounds.";
+                    return RedirectToAction(nameof(Index));
                 }
-                await _context.SaveChangesAsync();
                TempData["Success"] = "Division deleted successfully.";
                 return RedirectToAction(nameof(Index));
             }
@@ -181,9 +154,6 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
             }
         }
 
-        private bool DivisionExists(Guid id)
-        {
-            return _context.Divisions.Any(e => e.Id == id);
-        }
+        private async Task<bool> DivisionExists(Guid id) => await _divisionService.GetByIdAsync(id) != null;
     }
 }

@@ -1,21 +1,18 @@
 using Microsoft.AspNetCore.Mvc;
 using VolleyballRallyManager.App.Models;
 using VolleyballRallyManager.Lib.Common;
-using VolleyballRallyManager.Lib.Data;
 using VolleyballRallyManager.Lib.Services;
 
 namespace VolleyballRallyManager.App.Controllers;
 
 public class TournamentController : Controller
 {
-    private readonly ApplicationDbContext _context;
     private readonly ILogger<TournamentController> _logger;
     private readonly IActiveTournamentService _activeTournamentService;
     private readonly IBulletinService _bulletinService;
 
-    public TournamentController(ApplicationDbContext context, IActiveTournamentService activeTournamentService, ILogger<TournamentController> logger, IBulletinService bulletinService)
+    public TournamentController(IActiveTournamentService activeTournamentService, ILogger<TournamentController> logger, IBulletinService bulletinService)
     {
-        _context = context;
         _logger = logger;
         _activeTournamentService = activeTournamentService;
         _bulletinService = bulletinService;
