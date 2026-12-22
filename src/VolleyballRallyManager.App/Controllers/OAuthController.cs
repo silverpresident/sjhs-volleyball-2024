@@ -6,6 +6,7 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.IdentityModel.Tokens;
 using VolleyballRallyManager.Lib.Services;
 
@@ -13,7 +14,7 @@ namespace VolleyballRallyManager.App.Controllers;
 
 [ApiController]
 [Route("oauth")]
-public sealed class OAuthController : ControllerBase
+public sealed class OAuthController : Controller
 {
     private readonly UserManager<IdentityUser> _userManager;
     private readonly IOAuthFlowService _oauthFlowService;
@@ -76,11 +77,28 @@ public sealed class OAuthController : ControllerBase
     public async Task<IActionResult> CompleteAuthorization(string client_id, string redirect_uri, string code_challenge, string? state, string? resource, CancellationToken cancellationToken)
     {
         if (!await _oauthFlowService.IsRedirectUriRegisteredAsync(client_id, redirect_uri, cancellationToken)) return BadRequest();
+        return View("Consent", new AuthorizationConsentViewModel(client_id, redirect_uri, code_challenge, state, resource));
+    }
+
+    [Authorize]
+    [HttpPost("complete")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ApproveAuthorization(AuthorizationConsentViewModel request, CancellationToken cancellationToken)
+    {
+        if (!await _oauthFlowService.IsRedirectUriRegisteredAsync(request.ClientId, request.RedirectUri, cancellationToken)) return BadRequest();
+        if (!request.Approved)
+        {
+            var denied = QueryHelpers.AddQueryString(request.RedirectUri, new Dictionary<string, string?>
+            {
+                ["error"] = "access_denied", ["state"] = request.State
+            });
+            return Redirect(denied);
+        }
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (userId is null) return Unauthorized();
-        var code = await _oauthFlowService.CreateAuthorizationCodeAsync(userId, client_id, redirect_uri, code_challenge, resource, cancellationToken);
-        var separator = redirect_uri.Contains('?') ? "&" : "?";
-        return Redirect($"{redirect_uri}{separator}code={Uri.EscapeDataString(code)}&state={Uri.EscapeDataString(state ?? "")}");
+        var code = await _oauthFlowService.CreateAuthorizationCodeAsync(userId, request.ClientId, request.RedirectUri, request.CodeChallenge, request.Resource, cancellationToken);
+        var callback = QueryHelpers.AddQueryString(request.RedirectUri, new Dictionary<string, string?> { ["code"] = code, ["state"] = request.State });
+        return Redirect(callback);
     }
 
     [AllowAnonymous]
@@ -125,4 +143,12 @@ public sealed class OAuthController : ControllerBase
         [property: JsonPropertyName("grant_types")] string[]? GrantTypes,
         [property: JsonPropertyName("response_types")] string[]? ResponseTypes,
         [property: JsonPropertyName("token_endpoint_auth_method")] string? TokenEndpointAuthMethod);
+
+    public sealed record AuthorizationConsentViewModel(
+        string ClientId,
+        string RedirectUri,
+        string CodeChallenge,
+        string? State,
+        string? Resource,
+        bool Approved = false);
 }

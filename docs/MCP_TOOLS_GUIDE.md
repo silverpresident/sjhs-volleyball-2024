@@ -22,6 +22,8 @@ Client registrations and hashed, short-lived authorization codes are stored in S
 
 Unauthenticated requests to `/mcp` receive a 401 bearer challenge with `resource_metadata` pointing to the protected-resource document and the `mcp` scope. Cookie authentication must not turn this endpoint's challenge into a login redirect. Browser navigation to `/oauth/authorize` uses the Identity login flow. Protected-resource metadata is available at both `/.well-known/oauth-protected-resource` and the path-suffixed `/.well-known/oauth-protected-resource/mcp`.
 
+After sign-in, `/oauth/complete` displays an explicit consent screen identifying the requesting client ID and the MCP access being requested. The user must select **Authorize** before an authorization code is created. **Decline** returns `access_denied` and the original state to the validated callback. The consent form uses an antiforgery token.
+
 `POST /oauth/register` accepts RFC 7591 snake_case fields, including `client_name`, `redirect_uris`, `grant_types`, `response_types`, and `token_endpoint_auth_method`. Public clients use `token_endpoint_auth_method: "none"`. Successful registration returns 201 with a generated `client_id`. HTTPS redirect URIs are accepted. HTTP is accepted for `localhost` and `127.0.0.1` loopback callbacks with an explicit port. For loopback callbacks, authorization matching allows the callback port to vary while retaining the registered scheme, host, path, query, and fragment.
 
 Authorization codes are single-use, expire after five minutes, and require a PKCE S256 verifier at the token endpoint. A token is issued for the `/mcp` resource URL and the bearer handler checks its audience against that URL. A supplied `resource` must match the current MCP resource URL.

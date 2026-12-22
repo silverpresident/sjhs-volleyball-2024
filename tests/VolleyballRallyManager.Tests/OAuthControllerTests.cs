@@ -88,6 +88,36 @@ public class OAuthControllerTests
         Assert.Contains("invalid_grant", json);
     }
 
+    [Fact]
+    public async Task CompleteAuthorization_ShowsConsentAfterValidatingClientRedirect()
+    {
+        _oauthFlowServiceMock.Setup(service => service.IsRedirectUriRegisteredAsync("client-123", "https://client.example/callback", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        var controller = new OAuthController(_userManagerMock.Object, _oauthFlowServiceMock.Object, _configuration, _loggerMock.Object);
+
+        var result = await controller.CompleteAuthorization("client-123", "https://client.example/callback", new string('a', 43), "state-123", null, CancellationToken.None);
+
+        var view = Assert.IsType<ViewResult>(result);
+        Assert.Equal("Consent", view.ViewName);
+        Assert.IsType<OAuthController.AuthorizationConsentViewModel>(view.Model);
+    }
+
+    [Fact]
+    public async Task ApproveAuthorization_DeclineRedirectsWithAccessDeniedWithoutCreatingCode()
+    {
+        _oauthFlowServiceMock.Setup(service => service.IsRedirectUriRegisteredAsync("client-123", "https://client.example/callback", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        var controller = new OAuthController(_userManagerMock.Object, _oauthFlowServiceMock.Object, _configuration, _loggerMock.Object);
+        var request = new OAuthController.AuthorizationConsentViewModel("client-123", "https://client.example/callback", new string('a', 43), "state-123", null);
+
+        var result = await controller.ApproveAuthorization(request, CancellationToken.None);
+
+        var redirect = Assert.IsType<RedirectResult>(result);
+        Assert.Contains("error=access_denied", redirect.Url);
+        Assert.Contains("state=state-123", redirect.Url);
+        _oauthFlowServiceMock.Verify(service => service.CreateAuthorizationCodeAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     [Theory]
     [InlineData("http://127.0.0.1:51234/oauth_callback")]
     [InlineData("http://localhost:51234/oauth_callback")]

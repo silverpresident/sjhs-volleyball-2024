@@ -1,0 +1,33 @@
+@model VolleyballRallyManager.App.Controllers.OAuthController.AuthorizationConsentViewModel
+@{
+    ViewData["Title"] = "Authorize MCP access";
+}
+
+<div class="row justify-content-center py-4">
+    <div class="col-md-8 col-lg-6">
+        <section class="card shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h3 mb-3">Authorize access</h1>
+                <p class="lead">An application is requesting access to your ST Jago Volleyball Rally account.</p>
+                <div class="border rounded p-3 mb-4">
+                    <h2 class="h5">Access requested</h2>
+                    <p class="mb-1">The application will be able to use MCP tools with your account and permissions.</p>
+                    <p class="text-muted small mb-0">Client ID: @Model.ClientId</p>
+                </div>
+                <p>Only approve this request if you trust the application. You can decline and no access token will be issued.</p>
+                <form asp-controller="OAuth" asp-action="ApproveAuthorization" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="ClientId" />
+                    <input type="hidden" asp-for="RedirectUri" />
+                    <input type="hidden" asp-for="CodeChallenge" />
+                    <input type="hidden" asp-for="State" />
+                    <input type="hidden" asp-for="Resource" />
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-success" type="submit" name="Approved" value="true">Authorize</button>
+                        <button class="btn btn-outline-secondary" type="submit" name="Approved" value="false">Decline</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
+</div>
