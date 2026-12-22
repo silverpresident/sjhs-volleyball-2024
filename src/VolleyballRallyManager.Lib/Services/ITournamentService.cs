@@ -108,7 +108,7 @@ namespace VolleyballRallyManager.Lib.Services
         /// </summary>
         /// <param name="division">The division to get teams for.</param>
         /// <returns>Collection of teams in the division.</returns>
-        Task<IEnumerable<Team>> GetTeamsByDivisionAsync(Division division);
+        Task<IEnumerable<Team>> GetTeamsByDivisionAsync(Division division, Guid? tournamentId = null);
 
         /// <summary>
         /// Gets the leaderboard (ranked teams) for a specific division.
@@ -118,7 +118,7 @@ namespace VolleyballRallyManager.Lib.Services
         Task<IEnumerable<Team>> GetLeaderboardAsync(Guid divisionId);
 
         /// <summary>Gets division leaderboard rows with their tournament statistics.</summary>
-        Task<List<TournamentTeamDivision>> GetDivisionLeaderboardAsync(Guid divisionId);
+        Task<List<TournamentTeamDivision>> GetDivisionLeaderboardAsync(Guid divisionId, Guid? tournamentId = null);
 
         /// <summary>
         /// Recalculates cumulative statistics for a team across all matches.

@@ -37,7 +37,16 @@ namespace VolleyballRallyManager.Lib.Services
         }
         public async Task<IEnumerable<Division>> GetAvailableDivisionsAsync()
         {
-            return await _context.Divisions.ToListAsync();
+            var tournament = await GetActiveTournamentAsync();
+            if (tournament == null) throw new InvalidOperationException("No active tournament found.");
+            var registeredDivisionIds = await _context.TournamentDivisions
+                .Where(td => td.TournamentId == tournament.Id)
+                .Select(td => td.DivisionId)
+                .ToListAsync();
+            return await _context.Divisions
+                .Where(d => !registeredDivisionIds.Contains(d.Id))
+                .AsNoTracking()
+                .ToListAsync();
         }
         public async Task<IEnumerable<Team>> GetAvailableTeamsAsync()
         {
@@ -329,7 +338,7 @@ namespace VolleyballRallyManager.Lib.Services
             }
             if (roundId != null)
             {
-                qry = qry.Where(m => m.RoundTemplateId == roundId);
+                qry = qry.Where(m => m.TournamentRoundId == roundId);
             }
             if (teamId != null)
             {

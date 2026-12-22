@@ -153,11 +153,19 @@ public sealed class TournamentsMcpTools : McpToolBase
     }
 
     [McpServerTool, Description("Gets a division leaderboard.")]
-    public async Task<string> GetDivisionLeaderboardAsync(string divisionId)
+    public async Task<string> GetDivisionLeaderboardAsync(string divisionId, string? tournamentId = null)
     {
         RequireAuthenticated();
         if (!Guid.TryParse(divisionId, out var id)) return McpJson.Error("divisionId must be a GUID.");
-        var standings = await _service.GetDivisionLeaderboardAsync(id);
+        Guid? tid = null;
+        if (!string.IsNullOrWhiteSpace(tournamentId))
+        {
+            if (!Guid.TryParse(tournamentId, out var parsed)) return McpJson.Error("tournamentId must be a GUID.");
+            tid = parsed;
+        }
+        else tid = (await _service.GetActiveTournamentAsync())?.Id;
+        if (!tid.HasValue) return McpJson.Error("No active tournament. Supply tournamentId or activate a tournament.");
+        var standings = await _service.GetDivisionLeaderboardAsync(id, tid);
         return McpJson.Success(standings.Select((entry, index) => new
         {
             rank = index + 1,
@@ -179,13 +187,21 @@ public sealed class TournamentsMcpTools : McpToolBase
     }
 
     [McpServerTool, Description("Gets teams assigned to a division.")]
-    public async Task<string> GetTeamsByDivisionAsync(string divisionId)
+    public async Task<string> GetTeamsByDivisionAsync(string divisionId, string? tournamentId = null)
     {
         RequireAuthenticated();
         if (!Guid.TryParse(divisionId, out var id)) return McpJson.Error("divisionId must be a GUID.");
         var division = await _divisionService.GetByIdAsync(id);
         if (division == null) return McpJson.Error("Division not found.");
-        var teams = await _service.GetTeamsByDivisionAsync(division);
+        Guid? tid = null;
+        if (!string.IsNullOrWhiteSpace(tournamentId))
+        {
+            if (!Guid.TryParse(tournamentId, out var parsed)) return McpJson.Error("tournamentId must be a GUID.");
+            tid = parsed;
+        }
+        else tid = (await _service.GetActiveTournamentAsync())?.Id;
+        if (!tid.HasValue) return McpJson.Error("No active tournament. Supply tournamentId or activate a tournament.");
+        var teams = await _service.GetTeamsByDivisionAsync(division, tid);
         return McpJson.Success(teams.Select(t => new { t.Id, t.Name, t.School, t.Color, t.LogoUrl }));
     }
 
@@ -237,7 +253,14 @@ public sealed class TournamentsMcpTools : McpToolBase
         RequireAuthenticated();
         if (!Guid.TryParse(tournamentId, out var id)) return McpJson.Error("tournamentId must be a GUID.");
         var d = await _service.GetTournamentDetailsAsync(id);
-        return McpJson.Success(new { d.TournamentId, tournament = new { d.Tournament.Id, d.Tournament.Name, d.Tournament.TournamentDate, d.Tournament.IsActive }, d.Divisions, d.Rounds, teams = d.Teams });
+        return McpJson.Success(new
+        {
+            d.TournamentId,
+            tournament = new { d.Tournament.Id, d.Tournament.Name, d.Tournament.TournamentDate, d.Tournament.IsActive },
+            divisions = d.Divisions.Select(x => new { x.DivisionId, x.DivisionName, x.GroupNames, x.RoundsCount, x.TotalMatches, x.TeamCount, x.CompletedMatches }),
+            rounds = d.Rounds,
+            teams = d.Teams.Select(x => new { x.TeamId, teamName = x.Team?.Name, x.DivisionId, divisionName = x.Division?.Name, x.GroupName, x.SeedNumber, x.Rank, x.Wins, x.Losses, x.Draws, x.TotalPoints, x.SetsFor, x.SetsAgainst, x.ScoreFor, x.ScoreAgainst })
+        });
     }
 
     [McpServerTool, Description("Gets a round summary by round ID.")]
@@ -263,6 +286,15 @@ public sealed class TournamentsMcpTools : McpToolBase
     {
         RequireAuthenticated();
         if (!Guid.TryParse(tournamentId, out var tid) || !Guid.TryParse(divisionId, out var did)) return McpJson.Error("Both IDs must be GUIDs.");
-        return McpJson.Success(await _service.GetTournamentDivisionDetailsAsync(tid, did));
+        var d = await _service.GetTournamentDivisionDetailsAsync(tid, did);
+        return McpJson.Success(new
+        {
+            d.TournamentId, d.DivisionId,
+            tournament = new { d.Tournament.Id, d.Tournament.Name, d.Tournament.TournamentDate, d.Tournament.IsActive },
+            division = new { d.Division.Id, d.Division.Name, d.Division.ColorHex },
+            stats = new { d.DivisionStats.GroupNames, d.DivisionStats.RoundsCount, d.DivisionStats.TotalMatches, d.DivisionStats.TeamCount, d.DivisionStats.CompletedMatches },
+            rounds = d.Rounds,
+            teams = d.Teams.Select(x => new { x.TeamId, teamName = x.Team?.Name, x.GroupName, x.SeedNumber, x.Rank, x.MatchesPlayed, x.Wins, x.Draws, x.Losses, x.TotalPoints, x.RankingPoints, x.SetsFor, x.SetsAgainst, x.SetsDifference, x.ScoreFor, x.ScoreAgainst, x.ScoreDifference })
+        });
     }
 }

@@ -165,13 +165,13 @@ namespace VolleyballRallyManager.Lib.Services
             await _context.SaveChangesAsync();
         }
 
-        public async Task<IEnumerable<Team>> GetTeamsByDivisionAsync(Division division)
+        public async Task<IEnumerable<Team>> GetTeamsByDivisionAsync(Division division, Guid? tournamentId = null)
         {
-            return await _context.TournamentTeamDivisions
+            var query = _context.TournamentTeamDivisions
                 .Include(ttd => ttd.Team)
-                .Where(ttd => ttd.DivisionId == division.Id)
-                .Select(ttd => ttd.Team)
-                .ToListAsync();
+                .Where(ttd => ttd.DivisionId == division.Id);
+            if (tournamentId.HasValue) query = query.Where(ttd => ttd.TournamentId == tournamentId.Value);
+            return await query.Select(ttd => ttd.Team).Distinct().ToListAsync();
         }
 
         public async Task<IEnumerable<Team>> GetLeaderboardAsync(Guid divisionId)
@@ -187,12 +187,14 @@ namespace VolleyballRallyManager.Lib.Services
             return await query.ToListAsync();
         }
 
-        public async Task<List<TournamentTeamDivision>> GetDivisionLeaderboardAsync(Guid divisionId)
+        public async Task<List<TournamentTeamDivision>> GetDivisionLeaderboardAsync(Guid divisionId, Guid? tournamentId = null)
         {
-            return await _context.TournamentTeamDivisions
+            var query = _context.TournamentTeamDivisions
                 .AsNoTracking()
                 .Include(ttd => ttd.Team)
-                .Where(ttd => ttd.DivisionId == divisionId)
+                .Where(ttd => ttd.DivisionId == divisionId);
+            if (tournamentId.HasValue) query = query.Where(ttd => ttd.TournamentId == tournamentId.Value);
+            return await query
                 .OrderByDescending(ttd => ttd.TotalPoints)
                 .ThenByDescending(ttd => ttd.ScoreDifference)
                 .ThenByDescending(ttd => ttd.ScoreFor)

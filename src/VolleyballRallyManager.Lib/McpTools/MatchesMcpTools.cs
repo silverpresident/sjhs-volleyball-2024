@@ -29,13 +29,18 @@ public class MatchesMcpTools : McpToolBase
 
 
     [McpServerTool]
-    [Description("Retrieves all matches in the tournament system.")]
-    public async Task<string> GetMatchesAsync()
+    [Description("Retrieves matches, optionally scoped to a tournament.")]
+    public async Task<string> GetMatchesAsync(string? tournamentId = null)
     {
         RequireAuthenticated();
         _logger.LogInformation("MCP Tool get_matches invoked by user {User}", CurrentUserName);
 
         var matches = await _matchService.GetMatchesAsync();
+        if (!string.IsNullOrWhiteSpace(tournamentId))
+        {
+            if (!Guid.TryParse(tournamentId, out var id)) return McpJson.Error("tournamentId must be a GUID.");
+            matches = matches.Where(m => m.TournamentId == id).ToList();
+        }
         var resultList = matches.Select(m => new
         {
             m.Id,
@@ -247,8 +252,8 @@ public class MatchesMcpTools : McpToolBase
         return McpJson.Success(new { matchId = id, deleted = await _matchService.DeleteMatchAsync(id) });
     }
 
-    [McpServerTool, Description("Lists matches by state: inProgress, finished, or disputed.")]
-    public async Task<string> GetMatchesByStateAsync(string state)
+    [McpServerTool, Description("Lists matches by state, optionally scoped to a tournament.")]
+    public async Task<string> GetMatchesByStateAsync(string state, string? tournamentId = null)
     {
         RequireAuthenticated();
         var matches = state.ToLowerInvariant() switch
@@ -258,6 +263,11 @@ public class MatchesMcpTools : McpToolBase
             "disputed" => await _matchService.GetDisputedMatchesAsync(),
             _ => null
         };
+        if (matches != null && !string.IsNullOrWhiteSpace(tournamentId))
+        {
+            if (!Guid.TryParse(tournamentId, out var id)) return McpJson.Error("tournamentId must be a GUID.");
+            matches = matches.Where(m => m.TournamentId == id).ToList();
+        }
         return matches == null ? McpJson.Error("state must be inProgress, finished, or disputed.") : McpJson.Success(matches.Select(ToMatchSummary));
     }
 

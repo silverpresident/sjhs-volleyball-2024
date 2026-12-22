@@ -247,8 +247,8 @@ public class RanksService : IRanksService
 
             }
             var rankedTeams = teams
-                    .OrderByDescending(t => t.RankingPoints)                    // 1. Highest Total Points
-                    .OrderByDescending(t => t.TotalPoints)                    // 1. Highest Total Points
+                    .OrderByDescending(t => t.RankingPoints)
+                    .ThenByDescending(t => t.TotalPoints)
                     .ThenByDescending(t => t.ScoreDifference)           // 2. Highest Score Difference
                     .ThenByDescending(t => t.ScoreFor)                  // 3. Highest Score For
                     .ThenBy(t => t.SeedNumber)                          // 4. Best Seed Number (lower is better)

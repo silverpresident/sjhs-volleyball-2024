@@ -18,7 +18,7 @@ The names below are the actual MCP tool names. Parameters in brackets are option
 ### Active tournament
 
 - `get_active_tournament_summary`: current tournament, division team counts, total teams and matches; use as the first overview.
-- `get_active_tournament_matches(division_id?, round_id?, group_name?, team_id?)`: list active tournament matches filtered by any supplied GUID/group.
+- `get_active_tournament_matches(division_id?, round_id?, group_name?, team_id?)`: list active tournament matches filtered by any supplied GUID/group; `round_id` is a tournament round ID.
 - `get_active_tournament_team_count(division_id?)`; `get_active_tournament_match_count(match_state="None", division_id?)`: counts, optionally scoped by division/state.
 - `get_next_match_start_time`: next scheduled start time.
 - `get_recent_active_tournament_matches(count=10)`: latest matches; count is clamped to 1–50.
@@ -35,8 +35,8 @@ The names below are the actual MCP tool names. Parameters in brackets are option
 - `get_tournament_divisions(tournament_id)`; `add_division_to_tournament(tournament_id, division_id)`; `remove_division_from_tournament(tournament_id, division_id)`: inspect/change division association (writes require Administrator).
 - `get_tournament_teams(tournament_id)`; `add_team_to_tournament(tournament_id, team_id, division_id, group="", seed_number=0)`; `remove_team_from_tournament(tournament_id, team_id)`: inspect/change team registration (writes require Administrator).
 - `get_tournament_matches(tournament_id)`: list matches for a tournament.
-- `get_division_leaderboard(division_id)`: ordered division standings including match record, points, sets and scores. This is division-wide standings, distinct from round-specific details.
-- `get_teams_by_division(division_id)`; `get_tournament_division_details(tournament_id, division_id)`: team list or division detail.
+- `get_division_leaderboard(division_id, tournament_id?)`: ordered standings for the active tournament by default, or the supplied tournament, including match record, points, sets and scores.
+- `get_teams_by_division(division_id, tournament_id?)`; `get_tournament_division_details(tournament_id, division_id)`: tournament-scoped team list or division detail.
 - `recalculate_team_statistics(team_id)`: recompute statistics from match results (Administrator or Judge).
 - `recalculate_tournament_team_statistics(tournament_id)`: recompute statistics for every distinct team registered in the tournament (Administrator or Judge).
 - `update_division_ranks(tournament_id, division_id?)`: synchronously recalculate division standings and ranks; omit `division_id` to update every tournament division (Administrator or Judge). Use after round finalization or bulk team statistics recalculation. Returns updated team records per division.
@@ -59,7 +59,7 @@ The names below are the actual MCP tool names. Parameters in brackets are option
 
 ### Matches and scoring
 
-- `get_matches`; `get_match_details(match_id)`; `get_matches_by_state(state)`: inspect matches. `get_active_tournament_matches` is preferred for active-tournament filtering.
+- `get_matches(tournament_id?)`; `get_match_details(match_id)`; `get_matches_by_state(state, tournament_id?)`: inspect matches, optionally scoped to a tournament. Omit `tournament_id` to search across tournaments.
 - `create_match(tournament_round_id, round_template_id, home_team_id, away_team_id, scheduled_time, court_location="Unassigned", group_name="")`: create within an existing round. Tournament/division ownership comes from the persisted round; the service validates the template and assigns the next tournament match number. Use the returned saved IDs.
 - `check_match_availability(home_team_id, away_team_id, scheduled_time, court_location)`: check proposed team/court scheduling conflicts before creating or moving a match.
 - `update_match_details(match_id, scheduled_time?, court_location?, referee_name?, scorer_name?)`; `update_match_time(match_id, scheduled_time)`; `assign_court(match_id, court_location)`; `assign_match_official(match_id, role, name)`: schedule and staffing changes.
