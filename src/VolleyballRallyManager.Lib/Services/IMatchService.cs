@@ -279,8 +279,9 @@ public interface IMatchService
     /// Gets the most recent match updates across all matches.
     /// </summary>
     /// <param name="count">Number of recent updates to retrieve (default: 25).</param>
+    /// <param name="cutoffDate">Optional earliest creation date for updates to include.</param>
     /// <returns>List of recent match updates ordered by time.</returns>
-    Task<List<MatchUpdate>> GetRecentMatchUpdatesAsync(int count = 25);
+    Task<List<MatchUpdate>> GetRecentMatchUpdatesAsync(int count = 25, DateTime? cutoffDate = null);
 
     /// <summary>
     /// Deletes all matches for a specific tournament (used for cleanup/reset).

@@ -217,6 +217,7 @@ Key configuration settings required in appsettings.json:
   - Call history and statistics tracking
   - Keyboard shortcuts for quick operation
 - Markdown support for Bulletins
+- Markdown tournament descriptions and editable tournament rules
 - Responsive design for all screen sizes
 - Automatic page refresh every 2 minutes
 - Team statistics and rankings
@@ -264,6 +265,7 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 
 ## Documentation
 
+- [Tournament descriptions and rules](docs/TOURNAMENT_CONTENT.md) - Markdown editing, rendering, API data, and MCP update tool
 - [Tournament Rounds User Guide](docs/TOURNAMENT_ROUNDS_USER_GUIDE.md) - Complete guide to multi-stage tournament management
 - [Tournament Rounds Implementation](docs/TOURNAMENT_ROUNDS_IMPLEMENTATION.md) - Technical implementation details
 - [Create Next Round Feature](docs/CREATE_NEXT_ROUND_FEATURE.md) - Simplified round creation workflow guide

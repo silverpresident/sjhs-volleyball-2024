@@ -350,7 +350,7 @@ namespace VolleyballRallyManager.Lib.Services
                 ids = model.Select(td => td.RoundTemplateId).ToArray();
                 _context.RoundTemplates.Where(d => ids.Contains(d.Id)).Load();
             }
-            return model.OrderBy(m => m?.Division?.Name).ThenBy(m => m?.Round?.Sequence).ThenBy(m => m.ScheduledTime).ToList();
+            return model.OrderBy(m => m.ScheduledTime).ThenBy(m => m?.Division?.Name).ThenBy(m => m?.Round?.Sequence).ToList();
         }
 
         public async Task<IEnumerable<Match>> RecentMatchesAsync(int howMany = 10)

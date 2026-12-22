@@ -9,7 +9,7 @@ MCP tool implementations call service interfaces for application operations and 
 - **Teams** (`TeamsMcpTools`): list, get, create, update, delete, and generate sample teams.
 - **Divisions** (`DivisionsMcpTools`): list, get, create, update, delete when unused, and associate with tournaments.
 - **Active tournament** (`ActiveTournamentMcpTools`): summary/counts, available teams/divisions, filtered and recent matches, next match time, and team/division assignment updates.
-- **Tournaments** (`TournamentsMcpTools`): list, get active/details, create, update, activate, inspect divisions/teams/matches, division team listings and leaderboard, and recalculate team statistics.
+- **Tournaments** (`TournamentsMcpTools`): list, get active/details, create, update, activate, update Markdown rules (Administrator only), inspect divisions/teams/matches, division team listings and leaderboard, and recalculate team statistics.
 - **Round templates** (`RoundTemplatesMcpTools`): list, get, create, and update.
 - **Tournament rounds** (`TournamentRoundsMcpTools`): list/details/contents, create first and next rounds, assign/select/manual-set teams, check readiness, generate matches, inspect qualifying/playoff candidates, finalize/unfinalize, and delete all rounds for a tournament.
 - **Matches** (`MatchesMcpTools`): list/details/by-state, create/delete, score/court/official/schedule updates, disputes, start/finish, match events and availability, set lifecycle and scores, match-called checks, resequencing, and administrator-only tournament-wide deletion.

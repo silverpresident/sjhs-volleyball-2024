@@ -226,6 +226,7 @@ await _signalRService.SendMatchUpdateAsync(matchId, "Score updated");
 - Use DateTime.Now instead of DateTime.UtcNow
 - First round match generation uses the Berger/Circle algorithm to prevent back-to-back matches for teams.
 - Match numbers can be resequenced chronologically by scheduled time using `ResequenceByTimeAsync` or batch-edited in `/Admin/Matches/BatchEdit`.
+- Update the docs and memory as necessary as the end of each task
 
 ## Memory File Rules
 - Maintain cross-project knowledge in root `MEMORY.md`.

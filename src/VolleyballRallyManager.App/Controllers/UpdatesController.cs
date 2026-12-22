@@ -14,12 +14,15 @@ public class UpdatesController : Controller
         _logger = logger;
     }
 
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(DateTime? cutoffDate = null)
     {
         try
         {
-            //TODO add a optional cutoffdate to the GetRecentMatchUpdatesAsync function. if provided do not show updateds happending before this date.
-            var updates = await _matchService.GetRecentMatchUpdatesAsync(25);
+            if (!cutoffDate.HasValue)
+            {
+                cutoffDate = DateTime.Now.AddMonths(-1);
+            }
+            var updates = await _matchService.GetRecentMatchUpdatesAsync(25, cutoffDate);
             return View(updates);
         }
         catch (Exception ex)

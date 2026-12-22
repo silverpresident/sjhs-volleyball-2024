@@ -748,9 +748,15 @@ public class MatchService : IMatchService
         return await _context.MatchUpdates.AnyAsync(mu => mu.MatchId == matchId && mu.UpdateType == UpdateType.CalledToCourt);
     }
 
-    public async Task<List<MatchUpdate>> GetRecentMatchUpdatesAsync(int count = 25)
+    public async Task<List<MatchUpdate>> GetRecentMatchUpdatesAsync(int count = 25, DateTime? cutoffDate = null)
     {
-        return await _context.MatchUpdates
+        var query = _context.MatchUpdates.AsQueryable();
+        if (cutoffDate.HasValue)
+        {
+            query = query.Where(u => u.CreatedAt >= cutoffDate.Value);
+        }
+
+        return await query
             .Include(u => u.Match)
                 .ThenInclude(m => m!.HomeTeam)
             .Include(u => u.Match)
