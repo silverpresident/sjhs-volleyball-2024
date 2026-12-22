@@ -4,6 +4,12 @@ The Volleyball Rally Manager exposes its MCP server at `/mcp`. The full domain i
 
 ## Authentication
 
+### JWT configuration
+
+The OAuth token endpoint requires `Jwt:SecretKey` to sign access tokens. `Jwt:Issuer` must be set to `VolleyballRallyManager`, which is the issuer expected by bearer-token validation. `Jwt:Audience` should be `VolleyballRallyManagerClients`; MCP access tokens use the full deployed `/mcp` URL as their audience.
+
+The appsettings example includes all three settings. Replace its secret placeholder with a unique random value of at least 32 characters for local use. For Azure App Service, configure `Jwt__SecretKey`, `Jwt__Issuer`, and `Jwt__Audience` as application settings, keep the secret out of source control, and use the same key across app instances. A missing `Jwt:SecretKey` causes `/oauth/token` to fail when signing the token. A missing or mismatched issuer can allow token issuance but cause the subsequent `/mcp` request to be rejected.
+
 MCP requests require an authenticated Identity cookie or OAuth bearer token. Public clients use OAuth authorization code with PKCE (S256):
 
 - Protected resource metadata: `/.well-known/oauth-protected-resource`
