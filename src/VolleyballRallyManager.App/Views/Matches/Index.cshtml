@@ -17,6 +17,9 @@
                     }
                 </div>
                 <div class="col-auto">
+                    <a class="btn btn-outline-success mb-2" asp-controller="Rounds" asp-action="CourtSchedule">
+                        <i class="bi bi-calendar3"></i> Court Schedule
+                    </a>
                     @if (ViewData["Divisions"] is IEnumerable<VolleyballRallyManager.Lib.Models.TournamentDivision> divisions)
                     {
                         <div class="btn-group" role="group">
@@ -33,7 +36,7 @@
         </div>
         <div class="card-body">
             <table class="table table-hover align-middle">
-                <thead class="table-dark">
+                <thead class="">
                     <tr>
                         <th class="text-center">#</th>
                         <th>Time & Court</th>

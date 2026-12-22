@@ -21,6 +21,9 @@
                                     <i class="bi bi-info-circle"></i>
                                     View Tournament Details
                                 </a> 
+                                <a class="btn btn-warning ms-2" asp-controller="Rounds" asp-action="CourtSchedule">
+                                    <i class="bi bi-calendar3"></i> Court Schedule
+                                </a>
                             </div>
                             <div class="col-md-4 text-md-end">
                                 <div class="d-flex flex-column align-items-md-end">
@@ -133,6 +136,7 @@
                     <h5 class="mb-0">Recent Matches</h5>
                     <div class="btn-group">
                     <a asp-controller="Matches" asp-action="Index" class="btn btn-sm btn-outline-primary">View Matches</a>
+                    <a asp-controller="Rounds" asp-action="CourtSchedule" class="btn btn-sm btn-outline-primary">Court Schedule</a>
                     <a asp-controller="Updates" asp-action="Index" class="btn btn-sm btn-outline-primary">View Updates</a>
                 </div>
                 </div>

@@ -7,9 +7,14 @@
 <div class="container-fluid">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h1><i class="bi bi-trophy"></i> @Model.TournamentName - Rounds</h1>
-        <a asp-controller="Home" asp-action="Index" class="btn btn-secondary">
-            <i class="bi bi-arrow-left"></i> Back to Home
-        </a>
+        <div class="btn-group">
+            <a asp-action="CourtSchedule" class="btn btn-success">
+                <i class="bi bi-calendar3"></i> Court Schedule
+            </a>
+            <a asp-controller="Home" asp-action="Index" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Back to Home
+            </a>
+        </div>
     </div>
 
     @if (ViewBag.ErrorMessage != null)
