@@ -119,7 +119,7 @@ namespace VolleyballRallyManager.Lib.Extensions
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidateIssuer = true,
-                    ValidateAudience = false,
+                    ValidateAudience = true,
                     ValidateLifetime = true,
                     ValidateIssuerSigningKey = true,
                     RequireExpirationTime = true,
@@ -131,16 +131,10 @@ namespace VolleyballRallyManager.Lib.Extensions
                 {
                     OnTokenValidated = context =>
                     {
-
                         var logger = context.HttpContext.RequestServices
                         .GetRequiredService<ILoggerFactory>()
                         .CreateLogger("JWT");
                         logger.LogInformation("JWT token validated for user: {0}", context.Principal.Identity.Name);
-
-                        var audiences = (context.SecurityToken as JwtSecurityToken)?.Audiences.ToArray() ?? Array.Empty<string>();
-                        var resource = $"{context.Request.Scheme}://{context.Request.Host}/mcp";
-                        if (!audiences.Contains(resource, StringComparer.Ordinal) && !audiences.Contains(jwtAudience, StringComparer.Ordinal))
-                            context.Fail("The access token audience is invalid.");
                         return Task.CompletedTask;
                     },
                     OnChallenge = context =>
