@@ -55,7 +55,7 @@ public sealed class ActiveTournamentMcpTools : McpToolBase
         return McpJson.Success(new { matchState = state, divisionId = division, count = await _service.MatchCountAsync(state, division) });
     }
 
-    [McpServerTool, Description("Gets the next scheduled match start time.")]
+    [McpServerTool, Description("Gets the earliest upcoming unfinished match time in the active tournament, or a future suggested time when none remains.")]
     public async Task<string> GetNextMatchStartTimeAsync()
     {
         RequireAuthenticated();

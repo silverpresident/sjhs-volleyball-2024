@@ -164,6 +164,12 @@ public class MatchService : IMatchService
         var match = await _context.Matches.FindAsync(id);
         if (match == null) return false;
 
+        // Explicitly delete owned history and set rows so match deletion behaves
+        // consistently across database providers and for completed matches.
+        var updates = await _context.MatchUpdates.Where(update => update.MatchId == id).ToListAsync();
+        var sets = await _context.MatchSets.Where(set => set.MatchId == id).ToListAsync();
+        _context.MatchUpdates.RemoveRange(updates);
+        _context.MatchSets.RemoveRange(sets);
         _context.Matches.Remove(match);
         await _context.SaveChangesAsync();
         return true;

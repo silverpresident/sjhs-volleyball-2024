@@ -48,7 +48,7 @@ public class BulletinsMcpTools : McpToolBase
     [Description("Creates a new bulletin notice on behalf of the authenticated user.")]
     public async Task<string> CreateBulletinAsync(
         [Description("Markdown content of the bulletin.")] string content,
-        [Description("Priority level (Routine, Info, High, Urgent).")] string priority = "Info")
+        [Description("Priority level (Info, Primary, Secondary, Warning, Danger).")] string priority = "Info")
     {
         RequireRole("Administrator", "Announcer");
         var currentUser = CurrentUserId;
@@ -80,7 +80,7 @@ public class BulletinsMcpTools : McpToolBase
     public async Task<string> UpdateBulletinAsync(
         [Description("Bulletin GUID to update.")] string bulletinId,
         [Description("Updated Markdown content.")] string content,
-        [Description("Priority level (Routine, Info, High, Urgent).")] string priority = "Info",
+        [Description("Priority level (Info, Primary, Secondary, Warning, Danger).")] string priority = "Info",
         [Description("Whether the bulletin is visible.")] bool isVisible = true)
     {
         RequireRole("Administrator", "Announcer");

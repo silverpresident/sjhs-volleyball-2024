@@ -82,10 +82,23 @@ public class McpAuditRemediationTests
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
         await using var context = new ApplicationDbContext(options);
+        var tournamentId = Guid.NewGuid();
+        var divisionId = Guid.NewGuid();
+        var templateId = Guid.NewGuid();
+        var roundId = Guid.NewGuid();
+        var homeTeamId = Guid.NewGuid();
+        var awayTeamId = Guid.NewGuid();
+        context.AddRange(
+            new Tournament { Id = tournamentId, Name = "Test", TournamentDate = DateTime.Today },
+            new Division { Id = divisionId, Name = "Male" },
+            new RoundTemplate { Id = templateId, Name = "Round 1", Sequence = 1 },
+            new Team { Id = homeTeamId, Name = "Home", School = "School H", Color = "Green" },
+            new Team { Id = awayTeamId, Name = "Away", School = "School A", Color = "Gold" },
+            new TournamentRound { Id = roundId, TournamentId = tournamentId, DivisionId = divisionId, RoundTemplateId = templateId, RoundNumber = 1 });
         var match = new MatchModel
         {
-            Id = Guid.NewGuid(), TournamentId = Guid.NewGuid(), TournamentRoundId = Guid.NewGuid(),
-            RoundTemplateId = Guid.NewGuid(), HomeTeamId = Guid.NewGuid(), AwayTeamId = Guid.NewGuid(),
+            Id = Guid.NewGuid(), TournamentId = tournamentId, TournamentRoundId = roundId,
+            RoundTemplateId = templateId, DivisionId = divisionId, HomeTeamId = homeTeamId, AwayTeamId = awayTeamId,
             GroupName = string.Empty, CourtLocation = "Court 1", ScheduledTime = DateTime.Now
         };
         context.Matches.Add(match);
@@ -98,5 +111,32 @@ public class McpAuditRemediationTests
 
         Assert.NotNull(currentSet);
         Assert.Equal(1, currentSet.SetNumber);
+    }
+
+    [Fact]
+    public async Task UpdateTournamentDivisionsAsync_ReplacesAssociationsWithoutDuplicatingExistingRows()
+    {
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options;
+        await using var context = new ApplicationDbContext(options);
+        var tournament = new Tournament { Id = Guid.NewGuid(), Name = "Active", TournamentDate = DateTime.Today, IsActive = true };
+        var currentDivision = new Division { Id = Guid.NewGuid(), Name = "Male" };
+        var addedDivision = new Division { Id = Guid.NewGuid(), Name = "Female" };
+        context.AddRange(tournament, currentDivision, addedDivision);
+        context.TournamentDivisions.Add(new TournamentDivision
+        {
+            Id = Guid.NewGuid(), TournamentId = tournament.Id, DivisionId = currentDivision.Id,
+            Tournament = tournament, Division = currentDivision
+        });
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        var service = new ActiveTournamentService(context, Mock.Of<ILogger<ActiveTournamentService>>(), Mock.Of<ITournamentService>());
+
+        await service.UpdateTournamentDivisionsAsync(new List<Guid> { currentDivision.Id, addedDivision.Id, currentDivision.Id });
+
+        var assignedIds = await context.TournamentDivisions.Select(td => td.DivisionId).ToListAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(2, assignedIds.Count);
+        Assert.Contains(currentDivision.Id, assignedIds);
+        Assert.Contains(addedDivision.Id, assignedIds);
     }
 }

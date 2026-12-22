@@ -52,3 +52,23 @@ Before changing behavior, add focused service/tool tests (or extend existing cov
 ## Suggested delivery order
 
 Phase 1 first, then Phases 2–4 as separate reviewable changes, followed by Phase 5 documentation and artifact handling. The scheduling defects can create incorrect tournament fixtures, so they should be fixed before importing or generating further rounds. Production or live-tournament cleanup should be handled separately after reviewing the exact records and references.
+
+## Implementation status — 2026-12-22
+
+Implemented in the current working branch:
+
+- Round-robin generation applies configured group assignment when group names are blank, preserves existing assignments, validates schedule inputs, and has a 13-team/two-group regression test (36 fixtures, no cross-group matches).
+- Next-round creation validates tournament/division/template existence and previous-round ownership; domain validation errors are returned as MCP error envelopes.
+- Next-match time selects the earliest future unfinished match, fixes the ignored 9:00 fallback, and suggests a future slot when schedules are empty or stale.
+- Active-tournament division replacement validates IDs, collapses duplicates, and adds/removes only the differences.
+- Match start creates set 1; current-set reads return null when a valid match has no current set; match details include referee, scorer, and dispute state.
+- Match deletion explicitly removes its match update and set rows; round-team append avoids duplicate assignments and reports resulting and added counts.
+- Division-rank reads load team navigation data; leaderboard output uses a flat JSON-safe projection.
+- Bulletin priority enum now accepts the documented values while preserving legacy values.
+- Playbook guidance and regression tests were updated. Test run passed: 27 passed, 0 failed.
+
+Still pending:
+
+- Reproduce the reported finished/disputed match deletion against the target SQL Server and verify the explicit child cleanup there.
+- Investigate stale read-after-write and HTTP 502 observations using deployed transport/server traces; no application retry was added because writes are not idempotency-protected.
+- Audit artifact cleanup remains a separate data operation. The target database must be reachable and the exact match, template, and disabled user references reviewed before deleting records. No audit data has been removed by this implementation pass.
