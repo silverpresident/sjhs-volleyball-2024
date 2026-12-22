@@ -219,7 +219,8 @@ public class MatchService : IMatchService
             MatchId = id,
             CreatedBy = userId,
             UpdateType = UpdateType.MatchFinished,
-            Content = $"Match finished by {userId}"
+            //Content = $"Match finished."
+            Content = string.Empty
         };
         await AddMatchUpdateAsync(update);
         await _context.SaveChangesAsync();

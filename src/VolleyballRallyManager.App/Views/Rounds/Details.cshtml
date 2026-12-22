@@ -181,11 +181,11 @@
                                         <td>
                                             @if (!string.IsNullOrEmpty(team.GroupName))
                                             {
-                                                <span class="badge bg-primary fs-6 fw-bold">Group @team.GroupName</span>
+                                                @Html.DisplayFor(modelItem => team.GroupName, "Group")
                                             }
                                             else
                                             {
-                                                <span class="text-muted">-</span>
+                                                @Html.DisplayFor(modelItem => "", "Group")
                                             }
                                         </td>
                                     }

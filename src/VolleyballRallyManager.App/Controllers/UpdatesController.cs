@@ -22,7 +22,8 @@ public class UpdatesController : Controller
             {
                 cutoffDate = DateTime.Now.AddMonths(-1);
             }
-            var updates = await _matchService.GetRecentMatchUpdatesAsync(25, cutoffDate);
+            //normally 100
+            var updates = await _matchService.GetRecentMatchUpdatesAsync(500, cutoffDate);
             return View(updates);
         }
         catch (Exception ex)
