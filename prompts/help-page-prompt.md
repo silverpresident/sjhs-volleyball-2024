@@ -1,7 +1,7 @@
 Create a help page to walk a tournament manger though how to use the system to set up and run a tournamnet.
 Basic guide:
 - create tournamnet
-- select divisoins
+- select divisions
 - add teams
 -seed teams
 - create first round
