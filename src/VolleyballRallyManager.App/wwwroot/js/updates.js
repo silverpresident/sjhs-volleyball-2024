@@ -90,18 +90,18 @@
     }
     function getMatchAdditionalContext(update) {
         let context = '';
-        
+
         if (update.court) {
             context += ` <span class="text-muted">@ ${update.court}</span>`;
         }
-        
+
         if (update.round) {
             context += ` <span class="badge bg-secondary">${update.round}</span>`;
         }
         if (update.group) {
             context += ` <span class="badge bg-secondary">${update.group}</span>`;
         }
-        
+
         return context;
     }
 
@@ -110,41 +110,41 @@
      */
     function getUpdateTypeInfo(type) {
         const types = {
-            'ScoreUpdate': { 
-                label: 'Score Update', 
-                icon: 'bi bi-trophy-fill', 
-                color: 'success', 
-                badgeColor: 'success' 
+            'ScoreUpdate': {
+                label: 'Score Update',
+                icon: 'bi bi-trophy-fill',
+                color: 'success',
+                badgeColor: 'success'
             },
-            'MatchStarted': { 
-                label: 'Match Started', 
-                icon: 'bi bi-play-circle-fill', 
-                color: 'primary', 
-                badgeColor: 'primary' 
+            'MatchStarted': {
+                label: 'Match Started',
+                icon: 'bi bi-play-circle-fill',
+                color: 'primary',
+                badgeColor: 'primary'
             },
-            'MatchFinished': { 
-                label: 'Match Finished', 
-                icon: 'bi bi-check-circle-fill', 
-                color: 'info', 
-                badgeColor: 'info' 
+            'MatchFinished': {
+                label: 'Match Finished',
+                icon: 'bi bi-check-circle-fill',
+                color: 'info',
+                badgeColor: 'info'
             },
-            'MatchSetStarted': { 
-                label: 'Set Started', 
-                icon: 'bi bi-play-fill', 
-                color: 'primary', 
-                badgeColor: 'primary' 
+            'MatchSetStarted': {
+                label: 'Set Started',
+                icon: 'bi bi-play-fill',
+                color: 'primary',
+                badgeColor: 'primary'
             },
-            'MatchSetFinished': { 
-                label: 'Set Finished', 
-                icon: 'bi bi-check-circle', 
-                color: 'success', 
-                badgeColor: 'success' 
+            'MatchSetFinished': {
+                label: 'Set Finished',
+                icon: 'bi bi-check-circle',
+                color: 'success',
+                badgeColor: 'success'
             },
-            'DisputeRaised': { 
-                label: 'Dispute Raised', 
-                icon: 'bi bi-exclamation-triangle-fill', 
-                color: 'warning', 
-                badgeColor: 'warning' 
+            'DisputeRaised': {
+                label: 'Dispute Raised',
+                icon: 'bi bi-exclamation-triangle-fill',
+                color: 'warning',
+                badgeColor: 'warning'
             },
             'OfficialAssigned': {
                 label: 'Official Assigned',
@@ -157,36 +157,36 @@
                 icon: 'bi bi-person-badge-fill',
                 color: 'secondary',
                 badgeColor: 'secondary'
-            }, 
-            'ScorerAssigned': { 
-                label: 'Scorer Assigned', 
-                icon: 'bi bi-pencil-square', 
-                color: 'secondary', 
-                badgeColor: 'secondary' 
             },
-            'LocationChanged': { 
-                label: 'Location Changed', 
-                icon: 'bi bi-geo-alt-fill', 
-                color: 'info', 
-                badgeColor: 'info' 
+            'ScorerAssigned': {
+                label: 'Scorer Assigned',
+                icon: 'bi bi-pencil-square',
+                color: 'secondary',
+                badgeColor: 'secondary'
             },
-            'TimeChanged': { 
-                label: 'Time Changed', 
-                icon: 'bi bi-clock-fill', 
-                color: 'info', 
-                badgeColor: 'info' 
+            'LocationChanged': {
+                label: 'Location Changed',
+                icon: 'bi bi-geo-alt-fill',
+                color: 'info',
+                badgeColor: 'info'
             },
-            'CalledToCourt': { 
-                label: 'Called to Court', 
-                icon: 'bi bi-megaphone-fill', 
-                color: 'warning', 
-                badgeColor: 'warning' 
+            'TimeChanged': {
+                label: 'Time Changed',
+                icon: 'bi bi-clock-fill',
+                color: 'info',
+                badgeColor: 'info'
             },
-            'Other': { 
-                label: 'Update', 
-                icon: 'bi bi-info-circle-fill', 
-                color: 'light', 
-                badgeColor: 'secondary' 
+            'CalledToCourt': {
+                label: 'Called to Court',
+                icon: 'bi bi-megaphone-fill',
+                color: 'warning',
+                badgeColor: 'warning'
+            },
+            'Other': {
+                label: 'Update',
+                icon: 'bi bi-info-circle-fill',
+                color: 'light',
+                badgeColor: 'secondary'
             }
         };
 

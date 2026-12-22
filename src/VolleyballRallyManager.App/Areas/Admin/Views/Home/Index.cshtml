@@ -278,26 +278,7 @@
                                 <div class="list-group-item px-0">
                                     <div class="d-flex w-100 justify-content-between">
                                         <h6 class="mb-1">Bulletin #@bulletin.Id.ToString().Substring(0, 8)</h6>
-                                        @if (bulletin.Priority == VolleyballRallyManager.Lib.Models.BulletinPriority.Danger)
-                                        {
-                                            <span class="badge bg-danger">Danger</span>
-                                        }
-                                        else if (bulletin.Priority == VolleyballRallyManager.Lib.Models.BulletinPriority.Warning)
-                                        {
-                                            <span class="badge bg-warning text-dark">Warning</span>
-                                        }
-                                        else if (bulletin.Priority == VolleyballRallyManager.Lib.Models.BulletinPriority.Primary)
-                                        {
-                                            <span class="badge bg-primary">Primary</span>
-                                        }
-                                        else if (bulletin.Priority == VolleyballRallyManager.Lib.Models.BulletinPriority.Secondary)
-                                        {
-                                            <span class="badge bg-secondary">Secondary</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge bg-info">Info</span>
-                                        }
+                                        @Html.DisplayFor(modelItem => bulletin.Priority, "BulletinPriority")
                                     </div>
                                     <p class="mb-1 small">@(bulletin.Content.Length > 100 ? bulletin.Content.Substring(0, 100) + "..." : bulletin.Content)</p>
                                     <small class="text-muted">@bulletin.CreatedAt.ToString("dd/MM/yyyy HH:mm")</small>

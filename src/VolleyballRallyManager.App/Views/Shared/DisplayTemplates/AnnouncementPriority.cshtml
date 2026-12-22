@@ -1,0 +1,24 @@
+@model AnnouncementPriority
+
+@{
+    string stateIcon = "";
+    string badgeText = Model.ToString();
+    string stateBadgeClass = "bg-secondary";
+    switch (Model)
+    {
+    case AnnouncementPriority.Urgent:
+        stateIcon ="bi-exclamation-triangle-fill";
+        stateBadgeClass = "bg-danger";
+        break;
+    case AnnouncementPriority.Info:
+        stateIcon ="bi-check-circle";
+        stateBadgeClass = "bg-info";
+        break;
+    case AnnouncementPriority.Routine:
+        stateBadgeClass = "bg-secondary";
+        break;
+    }
+    
+    
+}
+<span class="badge @stateBadgeClass small"><i class="bi @stateIcon"></i> @badgeText</span>

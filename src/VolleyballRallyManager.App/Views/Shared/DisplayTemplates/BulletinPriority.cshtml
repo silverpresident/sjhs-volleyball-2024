@@ -1,0 +1,25 @@
+@model VolleyballRallyManager.Lib.Models.BulletinPriority
+
+@{
+    string stateText = Model.ToString();
+    string stateIcon = "bi-hourglass";
+    
+    if (Model == BulletinPriority.Danger)
+    {
+        stateIcon ="bi-exclamation-triangle-fill";
+    }
+    else if (Model == BulletinPriority.Warning)
+    {
+        stateIcon ="bi-exclamation-triangle-fill";
+    }
+    else if (Model == BulletinPriority.Primary)
+    {
+        stateIcon ="bi-check-circle";
+    }
+    else if (Model == BulletinPriority.Secondary)
+    {
+        
+    }
+}
+
+<span class="badge bg-@(Model.ToString().ToLower())"><i class="bi @stateIcon"></i> @stateText</span>

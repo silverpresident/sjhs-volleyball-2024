@@ -23,18 +23,7 @@
                             <div class="d-flex flex-wrap gap-4 justify-content-center text-muted small">
                                 <div>
                                     <span class="fw-bold text-uppercase">Priority:</span>
-                                    @switch (Model.Priority)
-                                    {
-                                        case VolleyballRallyManager.Lib.Models.AnnouncementPriority.Urgent:
-                                            <span class="badge bg-danger">Urgent</span>
-                                            break;
-                                        case VolleyballRallyManager.Lib.Models.AnnouncementPriority.Info:
-                                            <span class="badge bg-info text-dark">Info</span>
-                                            break;
-                                        case VolleyballRallyManager.Lib.Models.AnnouncementPriority.Routine:
-                                            <span class="badge bg-secondary">Routine</span>
-                                            break;
-                                    }
+                                    @Html.DisplayFor(modelItem => Model.Priority, "AnnouncementPriority")
                                 </div>
                                 <div>
                                     <span class="fw-bold text-uppercase">Queue Position:</span> #@Model.SequencingNumber

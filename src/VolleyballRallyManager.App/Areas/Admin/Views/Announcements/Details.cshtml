@@ -22,18 +22,7 @@
 
                         <dt class="col-sm-3">Priority</dt>
                         <dd class="col-sm-9">
-                            @switch (Model.Priority)
-                            {
-                                case VolleyballRallyManager.Lib.Models.AnnouncementPriority.Urgent:
-                                    <span class="badge bg-danger">Urgent</span>
-                                    break;
-                                case VolleyballRallyManager.Lib.Models.AnnouncementPriority.Info:
-                                    <span class="badge bg-info">Info</span>
-                                    break;
-                                case VolleyballRallyManager.Lib.Models.AnnouncementPriority.Routine:
-                                    <span class="badge bg-secondary">Routine</span>
-                                    break;
-                            }
+                            @Html.DisplayFor(modelItem => Model.Priority, "AnnouncementPriority")
                         </dd>
 
                         <dt class="col-sm-3">Sequencing Number</dt>

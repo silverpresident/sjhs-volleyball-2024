@@ -65,18 +65,7 @@
                                         <small class="text-muted">@(item.Content.Length > 50 ? item.Content.Substring(0, 50) + "..." : item.Content)</small>
                                     </td>
                                     <td>
-                                        @switch (item.Priority)
-                                        {
-                                            case VolleyballRallyManager.Lib.Models.AnnouncementPriority.Urgent:
-                                                <span class="badge bg-danger">Urgent</span>
-                                                break;
-                                            case VolleyballRallyManager.Lib.Models.AnnouncementPriority.Info:
-                                                <span class="badge bg-info">Info</span>
-                                                break;
-                                            case VolleyballRallyManager.Lib.Models.AnnouncementPriority.Routine:
-                                                <span class="badge bg-secondary">Routine</span>
-                                                break;
-                                        }
+                                        @Html.DisplayFor(modelItem => item.Priority, "AnnouncementPriority")
                                     </td>
                                     <td>@item.RemainingRepeatCount</td>
                                     <td>@item.AnnouncedCount</td>
