@@ -7,7 +7,7 @@
 }
 
 <div class="container-fluid px-0" id="chat-container">
-    <div class="row g-0" style="height: calc(100vh - 100px);">
+    <div class="row g-0" id="chat-layout">
         <!-- Rooms Sidebar -->
         <div class="col-md-3 border-end" id="rooms-sidebar">
             <div class="d-flex flex-column h-100">
@@ -38,7 +38,7 @@
                             _ => "bi-chat"
                         };
 
-                        <div class="room-item p-3 border-bottom cursor-pointer" data-room-id="@room.Id" data-room-name="@room.Name" data-room-type="@room.RoomType">
+                        <div class="room-item p-3 border-bottom cursor-pointer" role="button" tabindex="0" data-room-id="@room.Id" data-room-name="@room.Name" data-room-type="@room.RoomType">
                             <div class="d-flex align-items-center">
                                 <i class="bi @icon me-2"></i>
                                 <div class="flex-grow-1">
@@ -104,7 +104,7 @@
                             <i class="bi bi-send"></i> Send
                         </button>
                     </div>
-                    <small class="text-muted">
+                    <small class="text-muted" id="markdown-help">
                         <i class="bi bi-markdown"></i> Markdown supported: **bold**, *italic*, `code`, [link](url)
                     </small>
                 </div>
