@@ -43,7 +43,10 @@
     }
     <div class="row mb-4">
  
-          <pre class="mb-0">@Model.ActiveTournament?.Description</pre>
+          @if (Model.ActiveTournament != null && !string.IsNullOrWhiteSpace(Model.ActiveTournament.Description))
+          {
+              <div class="tournament-description">@Html.Raw(TournamentMarkdown.Render(Model.ActiveTournament.Description))</div>
+          }
                                 
         </div>
     <div class="row mb-4">

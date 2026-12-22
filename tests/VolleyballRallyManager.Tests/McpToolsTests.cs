@@ -145,4 +145,24 @@ public class McpToolsTests
         Assert.NotNull(json);
         Assert.Contains("General Discussion", json);
     }
+
+    [Fact]
+    public async Task TournamentsMcpTools_UpdateTournamentRules_SavesMarkdownRules()
+    {
+        var tournamentId = Guid.NewGuid();
+        var tournament = new Tournament { Id = tournamentId, Name = "Rally Cup" };
+        var tournamentServiceMock = new Mock<ITournamentService>();
+        tournamentServiceMock.Setup(s => s.GetTournamentByIdAsync(tournamentId)).ReturnsAsync(tournament);
+        tournamentServiceMock.Setup(s => s.UpdateTournamentAsync(tournament)).Returns(Task.CompletedTask);
+        var divisionServiceMock = new Mock<IDivisionService>();
+        var loggerMock = new Mock<ILogger<TournamentsMcpTools>>();
+        var tools = new TournamentsMcpTools(tournamentServiceMock.Object, divisionServiceMock.Object, _httpContextAccessorMock.Object, loggerMock.Object);
+
+        var markdown = "# Rally Cup Rules\n\n- Play fair";
+        var result = await tools.UpdateTournamentRulesAsync(tournamentId.ToString(), markdown);
+
+        Assert.Contains("\"success\":true", result);
+        Assert.Equal(markdown, tournament.RulesMarkdown);
+        tournamentServiceMock.Verify(s => s.UpdateTournamentAsync(tournament), Times.Once);
+    }
 }

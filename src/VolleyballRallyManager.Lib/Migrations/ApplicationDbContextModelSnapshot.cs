@@ -942,6 +942,10 @@ namespace VolleyballRallyManager.Lib.Migrations
                     b.Property<string>("RegistrationUrl")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("RulesMarkdown")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime>("TournamentDate")
                         .HasColumnType("datetime2");
 

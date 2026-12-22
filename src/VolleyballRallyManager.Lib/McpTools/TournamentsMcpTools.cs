@@ -71,6 +71,21 @@ public sealed class TournamentsMcpTools : McpToolBase
         return McpJson.Success(new { t.Id, t.Name, t.TournamentDate });
     }
 
+    [McpServerTool, Description("Updates the Markdown rules for a tournament. Requires the Administrator role.")]
+    public async Task<string> UpdateTournamentRulesAsync(string tournamentId, string rulesMarkdown)
+    {
+        RequireRole("Administrator");
+        if (!Guid.TryParse(tournamentId, out var id)) return McpJson.Error("tournamentId must be a GUID.");
+        var tournament = await _service.GetTournamentByIdAsync(id);
+        if (tournament == null) return McpJson.Error("Tournament not found.");
+        tournament.RulesMarkdown = rulesMarkdown ?? string.Empty;
+        tournament.UpdatedBy = CurrentUserId;
+        tournament.UpdatedAt = DateTime.Now;
+        await _service.UpdateTournamentAsync(tournament);
+        _logger.LogInformation("MCP updated rules for tournament {TournamentId} by user {UserId}", id, CurrentUserId);
+        return McpJson.Success(new { tournament.Id, tournament.Name, tournament.RulesMarkdown });
+    }
+
     [McpServerTool, Description("Gets divisions registered in a tournament.")]
     public async Task<string> GetTournamentDivisionsAsync(string tournamentId)
     {

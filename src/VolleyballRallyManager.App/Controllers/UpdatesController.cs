@@ -18,6 +18,7 @@ public class UpdatesController : Controller
     {
         try
         {
+            //TODO add a optional cutoffdate to the GetRecentMatchUpdatesAsync function. if provided do not show updateds happending before this date.
             var updates = await _matchService.GetRecentMatchUpdatesAsync(25);
             return View(updates);
         }

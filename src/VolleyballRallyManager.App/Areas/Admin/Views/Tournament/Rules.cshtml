@@ -1,0 +1,24 @@
+@model VolleyballRallyManager.App.Models.TournamentRulesViewModel
+@{
+    ViewData["Title"] = $"{Model.TournamentName} Rules";
+}
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h1 class="card-title mb-0">@Model.TournamentName Rules</h1>
+        <a asp-action="EditRules" asp-route-id="@Model.TournamentId" class="btn btn-custom">Edit Rules</a>
+    </div>
+    <div class="card-body">
+        @if (string.IsNullOrWhiteSpace(Model.RulesMarkdown))
+        {
+            <p class="text-muted">No rules have been added yet.</p>
+        }
+        else
+        {
+            <article class="tournament-rules">@Html.Raw(Model.RulesHtml)</article>
+        }
+    </div>
+    <div class="card-footer">
+        <a asp-action="Details" asp-route-id="@Model.TournamentId" class="btn btn-light">Back to Tournament</a>
+    </div>
+</div>

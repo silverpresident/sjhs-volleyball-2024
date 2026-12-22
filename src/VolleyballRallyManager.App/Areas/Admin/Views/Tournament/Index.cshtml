@@ -30,10 +30,11 @@
                         <td>
                             <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-custom">Details</a>
                             <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-secondary">Edit</a>
+                            <a asp-action="Rules" asp-route-id="@item.Id" class="btn btn-sm btn-outline-info">Rules</a>
                             <a asp-action="SetActive" asp-route-id="@item.Id" class="btn btn-sm btn-success">Set Active</a>
                         </td>
                         <td>@Html.DisplayFor(modelItem => item.Name)
-                            <details>@Html.DisplayFor(modelItem => item.Description)</details>
+                            <details><div class="tournament-description">@Html.Raw(TournamentMarkdown.Render(item.Description))</div></details>
                         </td>
                         <td>@Html.DisplayFor(modelItem => item.TournamentDate)</td>
                         <td>

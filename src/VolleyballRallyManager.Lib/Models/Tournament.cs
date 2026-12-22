@@ -10,6 +10,9 @@ namespace VolleyballRallyManager.Lib.Models
         [Display(Name = "Description")]
         public string Description { get; set; } = string.Empty;
 
+        [Display(Name = "Tournament Rules (Markdown)")]
+        public string RulesMarkdown { get; set; } = string.Empty;
+
         [Display(Name = "Tournament Date")]
         public DateTime TournamentDate { get; set; }
 

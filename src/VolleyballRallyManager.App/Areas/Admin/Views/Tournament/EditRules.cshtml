@@ -1,0 +1,27 @@
+@model VolleyballRallyManager.App.Models.EditTournamentRulesViewModel
+@{
+    ViewData["Title"] = "Edit Tournament Rules";
+}
+
+<div class="card">
+    <div class="card-header"><h1 class="card-title">Edit Rules: @Model.TournamentName</h1></div>
+    <form asp-action="EditRules" method="post">
+        <div class="card-body">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <input asp-for="TournamentId" type="hidden" />
+            <input asp-for="TournamentName" type="hidden" />
+            <label asp-for="RulesMarkdown" class="form-label"></label>
+            <textarea asp-for="RulesMarkdown" class="form-control font-monospace" rows="22" aria-describedby="markdown-help"></textarea>
+            <span asp-validation-for="RulesMarkdown" class="text-danger"></span>
+            <small id="markdown-help" class="form-text text-muted">Markdown formatting is supported, including headings, lists, links, and emphasis.</small>
+        </div>
+        <div class="card-footer">
+            <button type="submit" class="btn btn-custom">Save Rules</button>
+            <a asp-action="Rules" asp-route-id="@Model.TournamentId" class="btn btn-light">Cancel</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+}
