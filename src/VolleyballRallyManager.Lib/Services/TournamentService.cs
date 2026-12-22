@@ -187,6 +187,19 @@ namespace VolleyballRallyManager.Lib.Services
             return await query.ToListAsync();
         }
 
+        public async Task<List<TournamentTeamDivision>> GetDivisionLeaderboardAsync(Guid divisionId)
+        {
+            return await _context.TournamentTeamDivisions
+                .AsNoTracking()
+                .Include(ttd => ttd.Team)
+                .Where(ttd => ttd.DivisionId == divisionId)
+                .OrderByDescending(ttd => ttd.TotalPoints)
+                .ThenByDescending(ttd => ttd.ScoreDifference)
+                .ThenByDescending(ttd => ttd.ScoreFor)
+                .ThenBy(ttd => ttd.Team.Name)
+                .ToListAsync();
+        }
+
         public async Task RecalculateTeamStatisticsAsync(Guid teamId)
         {
             var tournamentTeamDivisions = await _context.TournamentTeamDivisions

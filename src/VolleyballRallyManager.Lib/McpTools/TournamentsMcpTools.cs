@@ -155,8 +155,25 @@ public sealed class TournamentsMcpTools : McpToolBase
     {
         RequireAuthenticated();
         if (!Guid.TryParse(divisionId, out var id)) return McpJson.Error("divisionId must be a GUID.");
-        var teams = await _service.GetLeaderboardAsync(id);
-        return McpJson.Success(teams.Select(t => new { t.Id, t.Name, t.School }));
+        var standings = await _service.GetDivisionLeaderboardAsync(id);
+        return McpJson.Success(standings.Select((entry, index) => new
+        {
+            rank = index + 1,
+            entry.Team.Id,
+            entry.Team.Name,
+            entry.Team.School,
+            entry.MatchesPlayed,
+            entry.Wins,
+            entry.Draws,
+            entry.Losses,
+            entry.TotalPoints,
+            entry.SetsFor,
+            entry.SetsAgainst,
+            entry.SetsDifference,
+            entry.ScoreFor,
+            entry.ScoreAgainst,
+            entry.ScoreDifference
+        }));
     }
 
     [McpServerTool, Description("Gets teams assigned to a division.")]

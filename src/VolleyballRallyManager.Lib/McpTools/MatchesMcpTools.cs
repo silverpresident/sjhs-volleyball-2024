@@ -13,14 +13,17 @@ namespace VolleyballRallyManager.Lib.McpTools;
 public class MatchesMcpTools : McpToolBase
 {
     private readonly IMatchService _matchService;
+    private readonly ITournamentRoundService _tournamentRoundService;
     private readonly ILogger<MatchesMcpTools> _logger;
 
     public MatchesMcpTools(
         IMatchService matchService,
+        ITournamentRoundService tournamentRoundService,
         IHttpContextAccessor httpContextAccessor,
         ILogger<MatchesMcpTools> logger) : base(httpContextAccessor)
     {
         _matchService = matchService;
+        _tournamentRoundService = tournamentRoundService;
         _logger = logger;
     }
 
@@ -226,7 +229,11 @@ public class MatchesMcpTools : McpToolBase
         RequireRole("Administrator", "Judge");
         if (!Guid.TryParse(tournamentRoundId, out var round) || !Guid.TryParse(roundTemplateId, out var template) || !Guid.TryParse(homeTeamId, out var home) || !Guid.TryParse(awayTeamId, out var away)) return McpJson.Error("All IDs must be GUIDs.");
         if (home == away) return McpJson.Error("Home and away teams must be different.");
-        var match = new VolleyballRallyManager.Lib.Models.Match { TournamentRoundId = round, RoundTemplateId = template, HomeTeamId = home, AwayTeamId = away, ScheduledTime = scheduledTime, CourtLocation = string.IsNullOrWhiteSpace(courtLocation) ? "Unassigned" : courtLocation.Trim(), GroupName = groupName ?? string.Empty, CreatedBy = CurrentUserId };
+        var tournamentRound = await _tournamentRoundService.GetTournamentRoundByIdAsync(round);
+        if (tournamentRound == null) return McpJson.Error("Tournament round not found.");
+        if (tournamentRound.RoundTemplateId != template) return McpJson.Error("roundTemplateId does not belong to the specified tournament round.");
+
+        var match = new VolleyballRallyManager.Lib.Models.Match { TournamentRoundId = round, RoundTemplateId = template, TournamentId = tournamentRound.TournamentId, DivisionId = tournamentRound.DivisionId, HomeTeamId = home, AwayTeamId = away, ScheduledTime = scheduledTime, CourtLocation = string.IsNullOrWhiteSpace(courtLocation) ? "Unassigned" : courtLocation.Trim(), GroupName = groupName ?? string.Empty, CreatedBy = CurrentUserId };
         var created = await _matchService.CreateMatchAsync(match);
         return McpJson.Success(new { created.Id, created.MatchNumber, created.HomeTeamId, created.AwayTeamId, created.ScheduledTime });
     }

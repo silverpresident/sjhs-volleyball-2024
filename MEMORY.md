@@ -5,6 +5,8 @@
 - MCP OAuth registration uses RFC 7591 snake_case JSON and returns 201; HTTP redirect URIs are limited to loopback hosts, and loopback port changes are allowed during callback matching. `/mcp` bearer challenges return 401 with protected-resource metadata. Access-token audience is the exact `/mcp` resource URL.
 - MCP OAuth details and the local-versus-live verification boundary are documented in `docs/MCP_TOOLS_GUIDE.md`.
 - MCP tool registration is in `src/VolleyballRallyManager.Lib/Configuration/ServiceCollectionExtensions.cs`; tool classes are in `src/VolleyballRallyManager.Lib/McpTools/`.
+- MCP `create_match` resolves its tournament round through `ITournamentRoundService`, copies that round's tournament and division IDs, and rejects a mismatched round template.
+- MCP `get_division_leaderboard` returns ordered `TournamentTeamDivision` standings with rank and match/scoring statistics; round standings are exposed separately by tournament round detail tools.
 - MCP writes use authenticated Identity IDs and role checks; chat access is checked per room. Results use the `McpJson` success/error envelope. See `docs/MCP-TOOLS.md` and `docs/MCP_TOOLS_GUIDE.md`.
 - Division CRUD uses `IDivisionService`/`DivisionService`; deletion is blocked while referenced by tournament divisions, team divisions, or tournament rounds.
 - MVC controllers and MCP tools use Lib service interfaces for database and business operations. Match scheduling and updates use `IMatchService`; round setup and assignments use the tournament, division, round-template, tournament-round, and active-tournament services. See `docs/CONTROLLER-SERVICE-BOUNDARY.md`.

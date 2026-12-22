@@ -77,6 +77,7 @@ public class McpToolsTests
     {
         // Arrange
         var matchServiceMock = new Mock<IMatchService>();
+        var tournamentRoundServiceMock = new Mock<ITournamentRoundService>();
         matchServiceMock.Setup(s => s.GetMatchesAsync()).ReturnsAsync(new List<MatchModel>
         {
             new MatchModel
@@ -94,7 +95,7 @@ public class McpToolsTests
         });
 
         var loggerMock = new Mock<ILogger<MatchesMcpTools>>();
-        var tools = new MatchesMcpTools(matchServiceMock.Object, _httpContextAccessorMock.Object, loggerMock.Object);
+        var tools = new MatchesMcpTools(matchServiceMock.Object, tournamentRoundServiceMock.Object, _httpContextAccessorMock.Object, loggerMock.Object);
 
         // Act
         var json = await tools.GetMatchesAsync();
