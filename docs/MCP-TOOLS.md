@@ -2,6 +2,8 @@
 
 The MCP endpoint is `/mcp`. Authentication, authorization, response envelopes, and OAuth setup are documented in [MCP_TOOLS_GUIDE.md](MCP_TOOLS_GUIDE.md).
 
+For the complete tool-by-tool reference, parameter defaults, recommended workflows, and side-effect guidance for agents, see the [MCP agent playbook](MCP_AGENT_PLAYBOOK.md). Keep it updated whenever a registered tool changes.
+
 MCP tool implementations call service interfaces for application operations and do not use `ApplicationDbContext` directly. See [Controller and MCP Service Boundary](CONTROLLER-SERVICE-BOUNDARY.md) for the service ownership rule and test command.
 
 ## Tool groups

@@ -8,6 +8,8 @@
 - MCP `create_match` resolves its tournament round through `ITournamentRoundService`; `MatchService.CreateMatchAsync` independently derives tournament/division ownership from the persisted round, validates the template, assigns the next tournament match number, and returns saved ownership IDs.
 - MCP `get_division_leaderboard` returns ordered `TournamentTeamDivision` standings with rank and match/scoring statistics; round standings are exposed separately by tournament round detail tools.
 - MCP writes use authenticated Identity IDs and role checks; chat access is checked per room. Results use the `McpJson` success/error envelope. See `docs/MCP-TOOLS.md` and `docs/MCP_TOOLS_GUIDE.md`.
+- Agent operating reference for every MCP tool, input/default guidance, workflows, and side effects: `docs/MCP_AGENT_PLAYBOOK.md`. Keep it synchronized with `[McpServerTool]` changes.
+- The agent playbook is embedded and exposed as MCP resource `volleyball://docs/mcp-agent-playbook` via `McpDocumentationResources`; MCP clients discover/read it with standard resources/list and resources/read.
 - Division CRUD uses `IDivisionService`/`DivisionService`; deletion is blocked while referenced by tournament divisions, team divisions, or tournament rounds.
 - MVC controllers and MCP tools use Lib service interfaces for database and business operations. Match scheduling and updates use `IMatchService`; round setup and assignments use the tournament, division, round-template, tournament-round, and active-tournament services. See `docs/CONTROLLER-SERVICE-BOUNDARY.md`.
 - `global.json` selects Microsoft.Testing.Platform for .NET 10 `dotnet test` runs with the xUnit v3 test project.

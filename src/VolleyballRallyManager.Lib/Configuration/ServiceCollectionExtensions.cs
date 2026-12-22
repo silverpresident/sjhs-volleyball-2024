@@ -63,6 +63,7 @@ public static class ServiceCollectionExtensions
         // MCP Server & Tools Setup
         services.AddMcpServer()
             .WithHttpTransport()
+            .WithResources<McpDocumentationResources>()
             .WithTools<TeamsMcpTools>()
             .WithTools<MatchesMcpTools>()
             .WithTools<TournamentRoundsMcpTools>()

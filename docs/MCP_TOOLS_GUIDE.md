@@ -2,6 +2,10 @@
 
 The Volleyball Rally Manager exposes its MCP server at `/mcp`. The full domain inventory is in [MCP-TOOLS.md](MCP-TOOLS.md); this guide describes the transport, identity, and operational behavior shared by all tool groups.
 
+Agents managing tournament data should use the [MCP agent playbook](MCP_AGENT_PLAYBOOK.md), which lists every tool with its inputs, defaults, role notes, effects, and recommended workflows.
+
+The same playbook is exposed to authenticated MCP clients as a static Markdown resource at `volleyball://docs/mcp-agent-playbook` (resource name: **Tournament MCP agent playbook**). Clients can discover it with `resources/list` and retrieve it with `resources/read`. The Markdown is embedded into the library assembly at build time, so deployed servers do not need the repository docs folder at runtime.
+
 ## Authentication
 
 ### JWT configuration
