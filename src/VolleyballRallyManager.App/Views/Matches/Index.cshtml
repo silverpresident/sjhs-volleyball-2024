@@ -78,8 +78,8 @@
                                     @(item.Round?.Name ?? "Round")
                                 </a>
                                 @if (!string.IsNullOrEmpty(item.GroupName))
-                                {
-                                    <span class="badge bg-info ms-1">Group @item.GroupName</span>
+                                { 
+                                    @Html.DisplayFor(modelItem => item.GroupName, "Group")
                                 }
                             </td>
                             <td>

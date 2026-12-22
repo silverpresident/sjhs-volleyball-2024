@@ -49,6 +49,7 @@
         const renderedContent = update.content ? marked.parse(update.content) : '';
         const timeAgo = moment(update.createdAt).fromNow();
         const matchContext = getMatchContext(update);
+        const matchAdditionalContext = getMatchAdditionalContext(update);
 
         return `
             <div class="update-card mb-3" data-update-id="${update.id}" data-created="${update.createdAt}">
@@ -68,6 +69,9 @@
                         <small class="text-muted timestamp" data-time="${update.createdAt}">${timeAgo}</small>
                     </div>
                     <div class="card-body">
+                        <div class="">
+                            ${matchAdditionalContext}
+                        </div>
                         <div class="markdown-content">${renderedContent}</div>
                     </div>
                 </div>
@@ -82,8 +86,10 @@
         if (!update.homeTeam || !update.awayTeam) {
             return '';
         }
-        
-        let context = `<strong>${update.homeTeam}</strong> vs <strong>${update.awayTeam}</strong>`;
+        return `<strong>${update.homeTeam}</strong> vs <strong>${update.awayTeam}</strong>`;
+    }
+    function getMatchAdditionalContext(update) {
+        let context = '';
         
         if (update.court) {
             context += ` <span class="text-muted">@ ${update.court}</span>`;
@@ -91,6 +97,9 @@
         
         if (update.round) {
             context += ` <span class="badge bg-secondary">${update.round}</span>`;
+        }
+        if (update.group) {
+            context += ` <span class="badge bg-secondary">${update.group}</span>`;
         }
         
         return context;
