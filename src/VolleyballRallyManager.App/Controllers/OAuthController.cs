@@ -83,7 +83,7 @@ public sealed class OAuthController : Controller
     [Authorize]
     [HttpPost("complete")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ApproveAuthorization(AuthorizationConsentViewModel request, CancellationToken cancellationToken)
+    public async Task<IActionResult> ApproveAuthorization([FromForm] AuthorizationConsentViewModel request, CancellationToken cancellationToken)
     {
         if (!await _oauthFlowService.IsRedirectUriRegisteredAsync(request.ClientId, request.RedirectUri, cancellationToken)) return BadRequest();
         if (!request.Approved)
