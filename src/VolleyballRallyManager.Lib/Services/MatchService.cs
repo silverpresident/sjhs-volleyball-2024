@@ -122,6 +122,29 @@ public class MatchService : IMatchService
 
     public async Task<Match> CreateMatchAsync(Match match)
     {
+        var tournamentRound = await _context.TournamentRounds
+            .AsNoTracking()
+            .FirstOrDefaultAsync(round => round.Id == match.TournamentRoundId);
+        if (tournamentRound == null)
+        {
+            throw new KeyNotFoundException($"Tournament round {match.TournamentRoundId} was not found.");
+        }
+        if (match.RoundTemplateId != tournamentRound.RoundTemplateId)
+        {
+            throw new InvalidOperationException("The round template does not belong to the specified tournament round.");
+        }
+
+        // Derive ownership from the persisted round so every caller saves an attached match.
+        match.TournamentId = tournamentRound.TournamentId;
+        match.DivisionId = tournamentRound.DivisionId;
+        if (match.MatchNumber <= 0)
+        {
+            match.MatchNumber = (await _context.Matches
+                .Where(existing => existing.TournamentId == tournamentRound.TournamentId)
+                .Select(existing => (int?)existing.MatchNumber)
+                .MaxAsync() ?? 0) + 1;
+        }
+
         _context.Matches.Add(match);
         await _context.SaveChangesAsync();
         await _tournamentChannel.NotifyMatchCreatedAsync(match);

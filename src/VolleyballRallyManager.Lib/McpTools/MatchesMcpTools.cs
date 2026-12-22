@@ -235,7 +235,7 @@ public class MatchesMcpTools : McpToolBase
 
         var match = new VolleyballRallyManager.Lib.Models.Match { TournamentRoundId = round, RoundTemplateId = template, TournamentId = tournamentRound.TournamentId, DivisionId = tournamentRound.DivisionId, HomeTeamId = home, AwayTeamId = away, ScheduledTime = scheduledTime, CourtLocation = string.IsNullOrWhiteSpace(courtLocation) ? "Unassigned" : courtLocation.Trim(), GroupName = groupName ?? string.Empty, CreatedBy = CurrentUserId };
         var created = await _matchService.CreateMatchAsync(match);
-        return McpJson.Success(new { created.Id, created.MatchNumber, created.HomeTeamId, created.AwayTeamId, created.ScheduledTime });
+        return McpJson.Success(new { created.Id, created.TournamentId, created.DivisionId, created.MatchNumber, created.HomeTeamId, created.AwayTeamId, created.ScheduledTime, created.CourtLocation });
     }
 
     [McpServerTool]
