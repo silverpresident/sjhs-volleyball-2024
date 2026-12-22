@@ -1,0 +1,7 @@
+@model IEnumerable<VolleyballRallyManager.Lib.Models.TournamentAward>
+@{ ViewData["Title"] = "Tournament Awards"; }
+<h1>Tournament Awards</h1>
+<p><a asp-action="Create" class="btn btn-success">Create award</a></p>
+<table class="table table-striped"><thead><tr><th>Label</th><th>Recipient</th><th>Tournament</th><th>Division</th><th>Published</th><th>Actions</th></tr></thead><tbody>
+@foreach (var award in Model) { <tr><td>@award.Label</td><td>@award.Recipient</td><td>@award.Tournament.Name</td><td>@(award.Division?.Name ?? "All divisions")</td><td>@(award.IsPublished ? "Yes" : "No")</td><td><div class="btn-group"><a asp-action="Edit" asp-route-id="@award.Id" class="btn btn-sm btn-outline-primary">Edit</a><a asp-action="Delete" asp-route-id="@award.Id" class="btn btn-sm btn-outline-danger">Delete</a><form asp-action="TogglePublished" asp-route-id="@award.Id" method="post">@Html.AntiForgeryToken()<button class="btn btn-sm @(award.IsPublished ? "btn-warning" : "btn-outline-success")">@(award.IsPublished ? "Unpublish" : "Publish")</button></form></div></td></tr> }
+</tbody></table>

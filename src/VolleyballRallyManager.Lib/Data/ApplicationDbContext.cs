@@ -23,6 +23,7 @@ namespace VolleyballRallyManager.Lib.Data
         public DbSet<TournamentTeamDivision> TournamentTeamDivisions { get; set; }
         public DbSet<TournamentRound> TournamentRounds { get; set; }
         public DbSet<TournamentRoundTeam> TournamentRoundTeams { get; set; }
+        public DbSet<TournamentAward> TournamentAwards { get; set; }
         public DbSet<Announcement> Announcements { get; set; }
         public DbSet<AnnouncementHistoryLog> AnnouncementHistoryLogs { get; set; }
         public DbSet<ChatRoom> ChatRooms { get; set; }
@@ -268,6 +269,8 @@ namespace VolleyballRallyManager.Lib.Data
                 .IsUnique();
 
             builder.Entity<OAuthClient>().HasIndex(client => client.ClientId).IsUnique();
+            builder.Entity<TournamentAward>().HasOne(a => a.Tournament).WithMany().HasForeignKey(a => a.TournamentId).OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<TournamentAward>().HasOne(a => a.Division).WithMany().HasForeignKey(a => a.DivisionId).OnDelete(DeleteBehavior.Restrict);
             builder.Entity<OAuthClient>().Property(client => client.ClientId).HasMaxLength(64).IsRequired();
             builder.Entity<OAuthClient>().Property(client => client.ClientName).HasMaxLength(256);
             builder.Entity<OAuthClient>().Property(client => client.RedirectUrisJson).IsRequired();

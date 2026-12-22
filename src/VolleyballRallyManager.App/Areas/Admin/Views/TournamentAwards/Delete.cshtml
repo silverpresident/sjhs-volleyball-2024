@@ -1,0 +1,4 @@
+@model VolleyballRallyManager.Lib.Models.TournamentAward
+@{ ViewData["Title"] = "Delete Award"; }
+<h1>Delete Award</h1><p>Delete <strong>@Model.Label</strong> for @Model.Recipient?</p>
+<form asp-action="Delete" method="post"><input type="hidden" name="id" value="@Model.Id" />@Html.AntiForgeryToken()<button class="btn btn-danger">Delete</button> <a asp-action="Index" class="btn btn-secondary">Cancel</a></form>

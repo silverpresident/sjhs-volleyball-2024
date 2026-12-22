@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using VolleyballRallyManager.App.Models;
 using VolleyballRallyManager.Lib.Common;
 using VolleyballRallyManager.Lib.Services;
+using VolleyballRallyManager.Lib.Data;
 
 namespace VolleyballRallyManager.App.Controllers;
 
@@ -10,12 +12,16 @@ public class TournamentController : Controller
     private readonly ILogger<TournamentController> _logger;
     private readonly IActiveTournamentService _activeTournamentService;
     private readonly IBulletinService _bulletinService;
+    private readonly ITournamentAwardService _awardService;
+    private readonly ApplicationDbContext _db;
 
-    public TournamentController(IActiveTournamentService activeTournamentService, ILogger<TournamentController> logger, IBulletinService bulletinService)
+    public TournamentController(IActiveTournamentService activeTournamentService, ILogger<TournamentController> logger, IBulletinService bulletinService, ITournamentAwardService awardService, ApplicationDbContext db)
     {
         _logger = logger;
         _activeTournamentService = activeTournamentService;
         _bulletinService = bulletinService;
+        _awardService = awardService;
+        _db = db;
     }
 
     public async Task<IActionResult> Index()
@@ -53,6 +59,29 @@ public class TournamentController : Controller
 
         return View(dashboard);
     } 
+
+    public async Task<IActionResult> Results()
+    {
+        var tournament = await _activeTournamentService.GetActiveTournamentAsync();
+        if (tournament == null) return View(new TournamentResultsViewModel());
+        var rounds = await _db.TournamentRounds.AsNoTracking()
+            .Where(r => r.TournamentId == tournament.Id && r.IsFinished)
+            .Include(r => r.Round).Include(r => r.Division)
+            .Include(r => r.TournamentRoundTeams).ThenInclude(t => t.Team)
+            .OrderByDescending(r => r.RoundNumber).ThenByDescending(r => r.IsPlayoff).ThenBy(r => r.Division.Name)
+            .ToListAsync();
+        var recent = rounds.FirstOrDefault();
+        var standings = recent?.TournamentRoundTeams.OrderBy(t => t.Rank > 0 ? t.Rank : int.MaxValue)
+            .ThenByDescending(t => t.Points).ThenByDescending(t => t.ScoreDifference).ThenByDescending(t => t.ScoreFor).Take(3).ToList() ?? [];
+        return View(new TournamentResultsViewModel
+        {
+            Tournament = tournament,
+            Awards = await _awardService.GetPublishedForTournamentAsync(tournament.Id),
+            MostRecentRound = recent,
+            RecentTopTeams = standings,
+            EarlierRoundWinners = rounds.Skip(1).Select(r => (r, r.TournamentRoundTeams.OrderBy(t => t.Rank > 0 ? t.Rank : int.MaxValue).ThenByDescending(t => t.Points).FirstOrDefault())).ToList()
+        });
+    }
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()

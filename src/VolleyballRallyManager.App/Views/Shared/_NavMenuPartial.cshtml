@@ -48,6 +48,11 @@
                             <i class="bi bi-bookshelf"></i> Tournament Rounds
                         </a>
                     </li>
+                <li>
+                    <a class="dropdown-item" asp-area="Admin" asp-controller="TournamentAwards" asp-action="Index">
+                        <i class="bi bi-trophy"></i> Tournament Awards
+                    </a>
+                </li>
                     <li>
                         <a class="dropdown-item" asp-area="Admin" asp-controller="Matches" asp-action="Index">
                             <i class="bi bi-diagram-3"></i> Matches
@@ -126,6 +131,11 @@
                         <i class="bi bi-bell"></i> Updates
                     </a>
                 </li>
+                <li>
+                    <a class="dropdown-item" asp-area="" asp-controller="Tournament" asp-action="Results">
+                        <i class="bi bi-trophy"></i> Results
+                    </a>
+                </li>
             </ul>
         </li>
 
@@ -200,6 +210,11 @@
         <li class="nav-item">
             <a class="nav-link" asp-controller="Updates" asp-action="Index">
                 <i class="bi bi-bell"></i> Updates
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" asp-controller="Tournament" asp-action="Results">
+                <i class="bi bi-trophy"></i> Results
             </a>
         </li>
     }

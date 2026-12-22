@@ -17,6 +17,7 @@ The solution consists of three main projects:
    - MVC application for tournament administration
    - User authentication and authorization
    - Match management
+   - Tournament awards and public results
    - Team management
    - Bulletins
    - Real-time updates

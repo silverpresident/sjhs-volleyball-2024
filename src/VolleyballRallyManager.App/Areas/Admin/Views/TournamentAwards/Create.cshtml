@@ -1,0 +1,14 @@
+@model VolleyballRallyManager.Lib.Models.TournamentAward
+@{ ViewData["Title"] = "Create Award"; }
+<h1>Create Award</h1>
+<form asp-action="Create" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="mb-3"><label asp-for="Label" class="form-label"></label><input asp-for="Label" class="form-control" /><span asp-validation-for="Label" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="Recipient" class="form-label"></label><input asp-for="Recipient" class="form-control" /><span asp-validation-for="Recipient" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="PublicNote" class="form-label"></label><textarea asp-for="PublicNote" class="form-control"></textarea></div>
+    <div class="mb-3"><label asp-for="TournamentId" class="form-label">Tournament</label><select asp-for="TournamentId" asp-items="ViewBag.Tournaments" class="form-select"><option value="">Select tournament</option></select></div>
+    <div class="mb-3"><label asp-for="DivisionId" class="form-label">Division (optional)</label><select asp-for="DivisionId" asp-items="ViewBag.Divisions" class="form-select"><option value="">All divisions</option></select></div>
+    <div class="form-check mb-3"><input asp-for="IsPublished" class="form-check-input" /><label asp-for="IsPublished" class="form-check-label"></label></div>
+    <div class="mb-3"><label asp-for="InternalNote" class="form-label"></label><textarea asp-for="InternalNote" class="form-control"></textarea></div>
+    <button class="btn btn-success">Save</button> <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+</form>

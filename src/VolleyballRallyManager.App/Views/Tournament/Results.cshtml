@@ -1,0 +1,12 @@
+@model VolleyballRallyManager.App.Models.TournamentResultsViewModel
+@{ ViewData["Title"] = "Tournament Results"; }
+<h1>@(Model.Tournament?.Name ?? "Tournament Results")</h1>
+@if (Model.Tournament == null) { <p>There is no active tournament.</p> }
+else {
+<section class="card mb-4"><div class="card-header"><h2 class="h4 mb-0">Awards</h2></div><div class="card-body">
+    @if (Model.Awards.Count == 0) { <p class="mb-0">Awards will appear here when published.</p> }
+    else { <div class="row">@foreach (var award in Model.Awards) { <div class="col-md-6 mb-3"><div class="border rounded p-3 h-100"><h3 class="h5">@award.Label</h3><p class="fw-bold mb-1">@award.Recipient</p>@if (award.Division != null) { <span class="badge bg-secondary">@award.Division.Name</span> }<p class="mb-0 mt-2">@award.PublicNote</p></div></div> }</div> }
+</div></section>
+@if (Model.MostRecentRound != null) { <section class="card mb-4"><div class="card-header"><h2 class="h4 mb-0">Top teams: @Model.MostRecentRound.Round.Name — @Model.MostRecentRound.Division.Name</h2></div><ol class="list-group list-group-numbered list-group-flush">@foreach (var team in Model.RecentTopTeams) { <li class="list-group-item">@team.Team.Name</li> }</ol></section> }
+@foreach (var result in Model.EarlierRoundWinners) { <section class="card mb-3"><div class="card-body"><h2 class="h5">@result.Round.Round.Name — @result.Round.Division.Name</h2><p class="mb-0">@(result.Winner?.Team.Name ?? "No winner recorded")</p></div></section> }
+}
