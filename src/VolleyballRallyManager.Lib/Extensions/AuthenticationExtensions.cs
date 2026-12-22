@@ -6,10 +6,12 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using VolleyballRallyManager.Lib.Configuration;
 using VolleyballRallyManager.Lib.Data;
@@ -134,7 +136,7 @@ namespace VolleyballRallyManager.Lib.Extensions
                         var logger = context.HttpContext.RequestServices
                         .GetRequiredService<ILoggerFactory>()
                         .CreateLogger("JWT");
-                        logger.LogInformation("JWT token validated for user: {0}", context.Principal.Identity.Name);
+                        logger.LogInformation("JWT token validated for user: {UserName}", context.Principal?.Identity?.Name ?? "unknown");
                         return Task.CompletedTask;
                     },
                     OnChallenge = context =>
@@ -161,19 +163,18 @@ namespace VolleyballRallyManager.Lib.Extensions
 
                         logger.LogError(context.Exception, "JWT authentication failed");
 
-                        // Optional: return extra info in development
-                        /*
-                        TODO: get this Environment from services?? 
-                        if (builder.Environment.IsDevelopment())
+                        var environment = context.HttpContext.RequestServices
+                            .GetRequiredService<IWebHostEnvironment>();
+                        if (environment.EnvironmentName == Environments.Development)
                         {
                             context.Response.StatusCode = 401;
                             context.Response.ContentType = "application/json";
-                            return context.Response.WriteAsync(new
+                            return context.Response.WriteAsJsonAsync(new
                             {
                                 error = "Authentication failed",
                                 details = context.Exception.Message
-                            }.ToString()!);
-                        }*/
+                            });
+                        }
 
                         context.Response.StatusCode = 401;
                         return Task.CompletedTask;

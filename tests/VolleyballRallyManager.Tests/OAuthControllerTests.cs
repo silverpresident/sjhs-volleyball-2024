@@ -110,7 +110,7 @@ public class OAuthControllerTests
         _oauthFlowServiceMock.Setup(service => service.IsRedirectUriRegisteredAsync("client-123", "https://client.example/callback", It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
         var controller = new OAuthController(_userManagerMock.Object, _oauthFlowServiceMock.Object, _configuration, _loggerMock.Object);
-        var request = new OAuthController.AuthorizationConsentViewModel("client-123", "https://client.example/callback", new string('a', 43), "state-123", null);
+        var request = new OAuthController.AuthorizationConsentViewModel("client-123", null, "https://client.example/callback", new string('a', 43), "state-123", null);
 
         var result = await controller.ApproveAuthorization(request, CancellationToken.None);
 
