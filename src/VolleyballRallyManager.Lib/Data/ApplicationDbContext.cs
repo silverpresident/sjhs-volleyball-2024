@@ -269,6 +269,7 @@ namespace VolleyballRallyManager.Lib.Data
 
             builder.Entity<OAuthClient>().HasIndex(client => client.ClientId).IsUnique();
             builder.Entity<OAuthClient>().Property(client => client.ClientId).HasMaxLength(64).IsRequired();
+            builder.Entity<OAuthClient>().Property(client => client.ClientName).HasMaxLength(256);
             builder.Entity<OAuthClient>().Property(client => client.RedirectUrisJson).IsRequired();
             builder.Entity<OAuthAuthorizationCode>().HasIndex(code => code.CodeHash).IsUnique();
             builder.Entity<OAuthAuthorizationCode>().HasIndex(code => code.ExpiresAt);

@@ -39,7 +39,10 @@ public sealed class OAuthController : Controller
 
         try
         {
-            var id = await _oauthFlowService.RegisterClientAsync(request.RedirectUris, cancellationToken);
+            if (request.ClientName?.Length > 256)
+                return BadRequest(new { error = "invalid_client_metadata" });
+
+            var id = await _oauthFlowService.RegisterClientAsync(request.RedirectUris, request.ClientName, cancellationToken);
             return StatusCode(StatusCodes.Status201Created, new
             {
                 client_id = id,
@@ -77,7 +80,8 @@ public sealed class OAuthController : Controller
     public async Task<IActionResult> CompleteAuthorization(string client_id, string redirect_uri, string code_challenge, string? state, string? resource, CancellationToken cancellationToken)
     {
         if (!await _oauthFlowService.IsRedirectUriRegisteredAsync(client_id, redirect_uri, cancellationToken)) return BadRequest();
-        return View("Consent", new AuthorizationConsentViewModel(client_id, redirect_uri, code_challenge, state, resource));
+        var clientName = await _oauthFlowService.GetClientNameAsync(client_id, cancellationToken);
+        return View("Consent", new AuthorizationConsentViewModel(client_id, clientName, redirect_uri, code_challenge, state, resource));
     }
 
     [Authorize]
@@ -146,6 +150,7 @@ public sealed class OAuthController : Controller
 
     public sealed record AuthorizationConsentViewModel(
         string ClientId,
+        string? ClientName,
         string RedirectUri,
         string CodeChallenge,
         string? State,

@@ -4,5 +4,6 @@ namespace VolleyballRallyManager.Lib.Models;
 public sealed class OAuthClient : BaseEntity
 {
     public string ClientId { get; set; } = string.Empty;
+    public string? ClientName { get; set; }
     public string RedirectUrisJson { get; set; } = "[]";
 }

@@ -21,14 +21,26 @@ public sealed class OAuthFlowService : IOAuthFlowService
     }
 
     /// <inheritdoc />
-    public async Task<string> RegisterClientAsync(IReadOnlyCollection<string> redirectUris, CancellationToken cancellationToken = default)
+    public async Task<string> RegisterClientAsync(IReadOnlyCollection<string> redirectUris, string? clientName = null, CancellationToken cancellationToken = default)
     {
         var clientId = Convert.ToHexString(RandomNumberGenerator.GetBytes(24)).ToLowerInvariant();
-        _db.OAuthClients.Add(new OAuthClient { ClientId = clientId, RedirectUrisJson = JsonSerializer.Serialize(redirectUris) });
+        _db.OAuthClients.Add(new OAuthClient
+        {
+            ClientId = clientId,
+            ClientName = string.IsNullOrWhiteSpace(clientName) ? null : clientName.Trim(),
+            RedirectUrisJson = JsonSerializer.Serialize(redirectUris)
+        });
         await _db.SaveChangesAsync(cancellationToken);
         _logger.LogInformation("Registered OAuth public client {ClientId}", clientId);
         return clientId;
     }
+
+    /// <inheritdoc />
+    public Task<string?> GetClientNameAsync(string clientId, CancellationToken cancellationToken = default) =>
+        _db.OAuthClients.AsNoTracking()
+            .Where(client => client.ClientId == clientId)
+            .Select(client => client.ClientName)
+            .SingleOrDefaultAsync(cancellationToken);
 
     /// <inheritdoc />
     public async Task<bool> IsRedirectUriRegisteredAsync(string clientId, string redirectUri, CancellationToken cancellationToken = default)

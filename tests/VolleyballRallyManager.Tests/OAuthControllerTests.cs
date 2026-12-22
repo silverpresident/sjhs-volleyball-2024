@@ -93,13 +93,15 @@ public class OAuthControllerTests
     {
         _oauthFlowServiceMock.Setup(service => service.IsRedirectUriRegisteredAsync("client-123", "https://client.example/callback", It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
+        _oauthFlowServiceMock.Setup(service => service.GetClientNameAsync("client-123", It.IsAny<CancellationToken>()))
+            .ReturnsAsync("MCP Test Client");
         var controller = new OAuthController(_userManagerMock.Object, _oauthFlowServiceMock.Object, _configuration, _loggerMock.Object);
 
         var result = await controller.CompleteAuthorization("client-123", "https://client.example/callback", new string('a', 43), "state-123", null, CancellationToken.None);
 
         var view = Assert.IsType<ViewResult>(result);
         Assert.Equal("Consent", view.ViewName);
-        Assert.IsType<OAuthController.AuthorizationConsentViewModel>(view.Model);
+        Assert.Equal("MCP Test Client", Assert.IsType<OAuthController.AuthorizationConsentViewModel>(view.Model).ClientName);
     }
 
     [Fact]
@@ -125,7 +127,7 @@ public class OAuthControllerTests
     public async Task RegisterEndpoint_AcceptsValidRedirectUrisAndIgnoresUnsupportedGrants(string redirectUri)
     {
         _oauthFlowServiceMock
-            .Setup(service => service.RegisterClientAsync(It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()))
+            .Setup(service => service.RegisterClientAsync(It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync("generated-client");
 
         var controller = new OAuthController(_userManagerMock.Object, _oauthFlowServiceMock.Object, _configuration, _loggerMock.Object);
@@ -138,7 +140,18 @@ public class OAuthControllerTests
         Assert.Equal(StatusCodes.Status201Created, created.StatusCode);
         Assert.Contains("generated-client", System.Text.Json.JsonSerializer.Serialize(created.Value));
         _oauthFlowServiceMock.Verify(service => service.RegisterClientAsync(
-            It.Is<IReadOnlyCollection<string>>(uris => uris.Single() == redirectUri), It.IsAny<CancellationToken>()), Times.Once);
+            It.Is<IReadOnlyCollection<string>>(uris => uris.Single() == redirectUri), "goose", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task RegisterEndpoint_RejectsClientNameLongerThanStorageLimit()
+    {
+        var controller = new OAuthController(_userManagerMock.Object, _oauthFlowServiceMock.Object, _configuration, _loggerMock.Object);
+        var request = new OAuthController.ClientRegistration(new string('x', 257), new[] { "https://client.example/callback" }, null, null, "none");
+
+        var result = await controller.Register(request, CancellationToken.None);
+
+        Assert.IsType<BadRequestObjectResult>(result);
     }
 
     [Theory]
@@ -154,6 +167,6 @@ public class OAuthControllerTests
 
         var badRequest = Assert.IsType<BadRequestObjectResult>(result);
         Assert.Contains("invalid_redirect_uri", System.Text.Json.JsonSerializer.Serialize(badRequest.Value));
-        _oauthFlowServiceMock.Verify(service => service.RegisterClientAsync(It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()), Times.Never);
+        _oauthFlowServiceMock.Verify(service => service.RegisterClientAsync(It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 }
