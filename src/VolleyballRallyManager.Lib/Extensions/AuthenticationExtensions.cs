@@ -66,7 +66,7 @@ namespace VolleyballRallyManager.Lib.Extensions
             // Register custom claims principal factory to load roles into claims
             services.AddScoped<IUserClaimsPrincipalFactory<IdentityUser>,
                 CustomUserClaimsPrincipalFactory>();
- 
+
             // Configure authentication
             services.ConfigureApplicationCookie(options =>
             {
@@ -96,7 +96,24 @@ namespace VolleyballRallyManager.Lib.Extensions
             var jwtIssuer = configuration["Jwt:Issuer"] ?? "VolleyballRallyManager";
             var jwtAudience = configuration["Jwt:Audience"] ?? "VolleyballRallyManagerClients";
 
-            services.AddAuthentication()
+            const string bearerOrCookieScheme = "BearerOrCookie";
+
+            // MVC and API [Authorize] attributes should accept bearer tokens while
+            // retaining Identity cookies for the interactive browser application.
+            services.AddAuthentication(options =>
+            {
+                options.DefaultScheme = bearerOrCookieScheme;
+                options.DefaultAuthenticateScheme = bearerOrCookieScheme;
+                options.DefaultChallengeScheme = bearerOrCookieScheme;
+            })
+            .AddPolicyScheme(bearerOrCookieScheme, "Bearer token or Identity cookie", options =>
+            {
+                options.ForwardDefaultSelector = context =>
+                    context.Request.Headers.Authorization.Any(value =>
+                        value?.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) == true)
+                        ? JwtBearerDefaults.AuthenticationScheme
+                        : IdentityConstants.ApplicationScheme;
+            })
             .AddJwtBearer(options =>
             {
                 options.TokenValidationParameters = new TokenValidationParameters
@@ -105,6 +122,7 @@ namespace VolleyballRallyManager.Lib.Extensions
                     ValidateAudience = false,
                     ValidateLifetime = true,
                     ValidateIssuerSigningKey = true,
+                    RequireExpirationTime = true,
                     ValidIssuer = jwtIssuer,
                     ValidAudience = jwtAudience,
                     IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret))
@@ -113,6 +131,12 @@ namespace VolleyballRallyManager.Lib.Extensions
                 {
                     OnTokenValidated = context =>
                     {
+
+                        var logger = context.HttpContext.RequestServices
+                        .GetRequiredService<ILoggerFactory>()
+                        .CreateLogger("JWT");
+                        logger.LogInformation("JWT token validated for user: {0}", context.Principal.Identity.Name);
+
                         var audiences = (context.SecurityToken as JwtSecurityToken)?.Audiences.ToArray() ?? Array.Empty<string>();
                         var resource = $"{context.Request.Scheme}://{context.Request.Host}/mcp";
                         if (!audiences.Contains(resource, StringComparer.Ordinal) && !audiences.Contains(jwtAudience, StringComparer.Ordinal))
@@ -121,10 +145,43 @@ namespace VolleyballRallyManager.Lib.Extensions
                     },
                     OnChallenge = context =>
                     {
+
+                        var logger = context.HttpContext.RequestServices
+                            .GetRequiredService<ILoggerFactory>()
+                            .CreateLogger("JWT");
+
+                        logger.LogWarning("JWT authentication challenge triggered. Error: {Error}, Description: {Description}",
+                            context.Error, context.ErrorDescription);
+
                         context.HandleResponse();
                         context.Response.StatusCode = 401;
                         var metadata = $"{context.Request.Scheme}://{context.Request.Host}/.well-known/oauth-protected-resource";
                         context.Response.Headers.WWWAuthenticate = $"Bearer resource_metadata=\"{metadata}\", scope=\"mcp\"";
+                        return Task.CompletedTask;
+                    },
+                    OnAuthenticationFailed = (context) =>
+                    {
+                        var logger = context.HttpContext.RequestServices
+                        .GetRequiredService<ILoggerFactory>()
+                        .CreateLogger("JWT");
+
+                        logger.LogError(context.Exception, "JWT authentication failed");
+
+                        // Optional: return extra info in development
+                        /*
+                        TODO: get this Environment from services?? 
+                        if (builder.Environment.IsDevelopment())
+                        {
+                            context.Response.StatusCode = 401;
+                            context.Response.ContentType = "application/json";
+                            return context.Response.WriteAsync(new
+                            {
+                                error = "Authentication failed",
+                                details = context.Exception.Message
+                            }.ToString()!);
+                        }*/
+
+                        context.Response.StatusCode = 401;
                         return Task.CompletedTask;
                     }
                 };
