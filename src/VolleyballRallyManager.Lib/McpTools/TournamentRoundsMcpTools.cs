@@ -127,8 +127,16 @@ public class TournamentRoundsMcpTools : McpToolBase
         RequireRole("Administrator", "Judge");
         if (!Guid.TryParse(roundId, out var id)) return McpJson.Error("roundId must be a GUID.");
         if (startingCourtNumber < 1 || numberOfCourts < 1 || matchTimeInterval < 1) return McpJson.Error("Court numbers and match interval must be positive.");
-        var matches = await _tournamentRoundService.GenerateMatchesForRoundAsync(id, startTime, startingCourtNumber, numberOfCourts, matchTimeInterval, CurrentUserName);
-        return McpJson.Success(matches.Select(m => new { m.Id, m.MatchNumber, m.HomeTeamId, m.AwayTeamId, m.ScheduledTime, m.CourtLocation }));
+        try
+        {
+            var matches = await _tournamentRoundService.GenerateMatchesForRoundAsync(id, startTime, startingCourtNumber, numberOfCourts, matchTimeInterval, CurrentUserName);
+            return McpJson.Success(matches.Select(m => new { m.Id, m.MatchNumber, m.HomeTeamId, m.AwayTeamId, m.ScheduledTime, m.CourtLocation }));
+        }
+        catch (InvalidOperationException ex)
+        {
+            _logger.LogWarning(ex, "MCP generate_round_matches validation failed for round {RoundId}", id);
+            return McpJson.Error(ex.Message);
+        }
     }
 
     [McpServerTool]
@@ -188,8 +196,16 @@ public class TournamentRoundsMcpTools : McpToolBase
         if (!Guid.TryParse(tournamentId, out var tournament) || !Guid.TryParse(divisionId, out var division) || !Guid.TryParse(roundTemplateId, out var template) || !Guid.TryParse(previousRoundId, out var previous)) return McpJson.Error("All IDs must be GUIDs.");
         if (!Enum.TryParse<TeamSelectionStrategy>(qualifyingSelectionStrategy, true, out var qualifying) || !Enum.TryParse<TeamSelectionStrategy>(advancingSelectionStrategy, true, out var advancing) || !Enum.TryParse<MatchGenerationStrategy>(matchGenerationStrategy, true, out var generation) || !Enum.TryParse<GroupGenerationStrategy>(groupingStrategy, true, out var grouping)) return McpJson.Error("One or more round strategies are invalid.");
         if (qualifyingTeamsCount < 0 || advancingTeamsCount < 0 || groupingSize < 0) return McpJson.Error("Team counts cannot be negative.");
-        var round = await _tournamentRoundService.CreateNextRoundAsync(tournament, division, template, previous, qualifyingTeamsCount, qualifying, advancingTeamsCount, advancing, generation, grouping, groupingSize, isPlayoff, CurrentUserName);
-        return McpJson.Success(new { round.Id, round.TournamentId, round.DivisionId, round.RoundNumber, round.MatchGenerationStrategy, round.AdvancingTeamSelectionStrategy });
+        try
+        {
+            var round = await _tournamentRoundService.CreateNextRoundAsync(tournament, division, template, previous, qualifyingTeamsCount, qualifying, advancingTeamsCount, advancing, generation, grouping, groupingSize, isPlayoff, CurrentUserName);
+            return McpJson.Success(new { round.Id, round.TournamentId, round.DivisionId, round.RoundNumber, round.MatchGenerationStrategy, round.AdvancingTeamSelectionStrategy });
+        }
+        catch (InvalidOperationException ex)
+        {
+            _logger.LogWarning(ex, "MCP create_next_tournament_round validation failed for tournament {TournamentId}, division {DivisionId}", tournament, division);
+            return McpJson.Error(ex.Message);
+        }
     }
 
     [McpServerTool, Description("Checks whether teams and matches are present and all matches are complete.")]

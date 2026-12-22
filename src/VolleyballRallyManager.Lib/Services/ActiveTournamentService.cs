@@ -390,28 +390,30 @@ namespace VolleyballRallyManager.Lib.Services
             if (activeTournament != null)
             {
                 var match = await _context.Matches
+                    .Where(m => m.TournamentId == activeTournament.Id && !m.IsFinished && m.ScheduledTime > DateTime.Now)
+                    .OrderBy(m => m.ScheduledTime)
+                    .FirstOrDefaultAsync();
+                if (match != null)
+                {
+                    return match.ScheduledTime;
+                }
+
+                var firstScheduledMatch = await _context.Matches
                     .Where(m => m.TournamentId == activeTournament.Id)
-                .OrderByDescending(m => m.ScheduledTime)
-                .FirstOrDefaultAsync();
-                if (match == null)
+                    .OrderBy(m => m.ScheduledTime)
+                    .Select(m => (DateTime?)m.ScheduledTime)
+                    .FirstOrDefaultAsync();
+                if (!firstScheduledMatch.HasValue)
                 {
-                    var dt1 = activeTournament.TournamentDate.Date;
-                    dt1.AddHours(9);
-                    return dt1;
+                    var tournamentStart = activeTournament.TournamentDate.Date.AddHours(9);
+                    return tournamentStart > DateTime.Now ? tournamentStart : DateTime.Now.AddMinutes(30);
                 }
-                var dt = match.ScheduledTime.AddMinutes(15);
-                if (DateTime.Now > dt)
-                {
-                    dt = DateTime.Now.AddMinutes(30);
-                }
-                // Adding half the interval length before truncation helps with rounding to the nearest value
-                var totalMinutes = (int)(dt.TimeOfDay.TotalMinutes + 15 / 2.0);
 
-                // Perform integer division and multiplication to find the nearest multiple of 'minutes'
-                var roundedMinutes = (totalMinutes - (totalMinutes % 15));
-                dt = dt.Date;
-
-                return dt.AddMinutes(roundedMinutes);
+                // All matches are finished or overdue. Suggest the next quarter-hour
+                // slot 30 minutes from now instead of returning a stale tournament time.
+                var fallback = DateTime.Now.AddMinutes(30);
+                var minutes = (int)Math.Ceiling(fallback.TimeOfDay.TotalMinutes / 15) * 15;
+                return fallback.Date.AddMinutes(minutes);
             }
 
 

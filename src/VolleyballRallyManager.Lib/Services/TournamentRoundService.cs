@@ -185,6 +185,26 @@ public class TournamentRoundService : ITournamentRoundService
                 throw new InvalidOperationException($"Previous round {previousTournamentRoundId} not found");
             }
 
+            if (previousRound.TournamentId != tournamentId || previousRound.DivisionId != divisionId)
+            {
+                throw new InvalidOperationException("The previous round must belong to the specified tournament and division");
+            }
+
+            if (!await _context.Tournaments.AnyAsync(t => t.Id == tournamentId))
+            {
+                throw new InvalidOperationException($"Tournament {tournamentId} not found");
+            }
+
+            if (!await _context.Divisions.AnyAsync(d => d.Id == divisionId))
+            {
+                throw new InvalidOperationException($"Division {divisionId} not found");
+            }
+
+            if (!await _context.RoundTemplates.AnyAsync(t => t.Id == roundId))
+            {
+                throw new InvalidOperationException($"Round template {roundId} not found");
+            }
+
             if (!previousRound.IsFinished)
             {
                 throw new InvalidOperationException("Previous round must be finished before creating next round");
@@ -192,7 +212,7 @@ public class TournamentRoundService : ITournamentRoundService
             var roundNumber = isPlayoff ? previousRound.RoundNumber : previousRound.RoundNumber + 1;
             if (isPlayoff == false)
             {
-                if (_context.TournamentRounds.Any(tr => tr.TournamentId == tournamentId && tr.DivisionId == divisionId && tr.RoundNumber == roundNumber && tr.IsPlayoff == false))
+                if (await _context.TournamentRounds.AnyAsync(tr => tr.TournamentId == tournamentId && tr.DivisionId == divisionId && tr.RoundNumber == roundNumber && tr.IsPlayoff == false))
                 {
                     throw new InvalidOperationException($"Round {roundNumber} already exists");
                 }
@@ -562,6 +582,11 @@ public class TournamentRoundService : ITournamentRoundService
     {
         try
         {
+            if (startingCourtNumber < 1 || numberOfCourts < 1 || matchTimeInterval < 1)
+            {
+                throw new InvalidOperationException("Starting court, number of courts, and match interval must be positive");
+            }
+
             _logger.LogInformation("Generating matches for round {TournamentRoundId} with {NumberOfCourts} courts starting at court {StartingCourtNumber}",
                 tournamentRoundId, numberOfCourts, startingCourtNumber);
 
@@ -575,6 +600,27 @@ public class TournamentRoundService : ITournamentRoundService
             if (roundTeams.Count < 2)
             {
                 throw new InvalidOperationException("Need at least 2 teams to generate matches");
+            }
+
+            // Apply the round's configured group strategy when teams have not already
+            // been assigned to groups. This keeps manual group assignments intact.
+            if (roundTeams.All(t => string.IsNullOrWhiteSpace(t.GroupName)))
+            {
+                if (tournamentRound.TeamsPerGroup is > 0)
+                {
+                    await AssignTeamsToGroupsByTeamsPerGroupAsync(roundTeams, tournamentRound.TeamsPerGroup.Value, userName);
+                    await _context.SaveChangesAsync();
+                }
+                else if (tournamentRound.GroupsInRound is > 0)
+                {
+                    if (tournamentRound.GroupsInRound.Value > roundTeams.Count)
+                    {
+                        throw new InvalidOperationException("The configured number of groups cannot exceed the number of assigned teams");
+                    }
+
+                    await AssignTeamsToGroupsByGroupCountAsync(roundTeams, tournamentRound.GroupsInRound.Value, userName);
+                    await _context.SaveChangesAsync();
+                }
             }
 
             // Get next match number
