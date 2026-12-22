@@ -127,8 +127,16 @@ public sealed class ActiveTournamentMcpTools : McpToolBase
         var ids = new List<Guid>();
         foreach (var value in divisionIds)
             if (!Guid.TryParse(value, out var id)) return McpJson.Error("Every division ID must be a GUID."); else ids.Add(id);
-        await _service.UpdateTournamentDivisionsAsync(ids);
-        return McpJson.Success(new { divisionIds = ids });
+        try
+        {
+            await _service.UpdateTournamentDivisionsAsync(ids);
+            return McpJson.Success(new { divisionIds = ids.Distinct() });
+        }
+        catch (InvalidOperationException ex)
+        {
+            _logger.LogWarning(ex, "MCP set_active_tournament_divisions validation failed for user {UserId}", CurrentUserId);
+            return McpJson.Error(ex.Message);
+        }
     }
 
     [McpServerTool, Description("Lists divisions available to add to the active tournament.")]

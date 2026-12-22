@@ -296,32 +296,36 @@ namespace VolleyballRallyManager.Lib.Services
             {
                 throw new Exception("No active tournament found.");
             }
-            // Remove existing divisions
+            var requestedIds = selectedDivisionIds.Distinct().ToHashSet();
+            var validIds = await _context.Divisions
+                .Where(d => requestedIds.Contains(d.Id))
+                .Select(d => d.Id)
+                .ToListAsync();
+            if (validIds.Count != requestedIds.Count)
+            {
+                throw new InvalidOperationException("One or more division IDs do not exist");
+            }
+
             var existingDivisions = await _context.TournamentDivisions
                 .Where(td => td.TournamentId == activeTournament.Id)
                 .ToListAsync();
-
-            var defDivisions = existingDivisions.Where(d => !selectedDivisionIds.Contains(d.DivisionId)).ToList();
-            if (defDivisions.Count > 0)
+            var existingIds = existingDivisions.Select(td => td.DivisionId).ToHashSet();
+            _context.TournamentDivisions.RemoveRange(existingDivisions.Where(td => !requestedIds.Contains(td.DivisionId)));
+            var divisionsToAdd = await _context.Divisions
+                .Where(d => requestedIds.Contains(d.Id) && !existingIds.Contains(d.Id))
+                .ToListAsync();
+            foreach (var division in divisionsToAdd)
             {
-                _context.TournamentDivisions.RemoveRange(defDivisions);
-            }
-
-            // Add selected divisions
-            var tournament = await GetActiveTournamentAsync();
-            if (tournament != null)
-            {
-                foreach (var divisionId in selectedDivisionIds)
+                _context.TournamentDivisions.Add(new TournamentDivision
                 {
-                    var division = await _context.Divisions.FindAsync(divisionId);
-                    if (division != null)
-                    {
-                        _context.TournamentDivisions.Add(new TournamentDivision { TournamentId = activeTournament.Id, DivisionId = divisionId, Tournament = activeTournament, Division = division });
-                    }
-                }
-
-                await _context.SaveChangesAsync();
+                    TournamentId = activeTournament.Id,
+                    DivisionId = division.Id,
+                    Tournament = activeTournament,
+                    Division = division
+                });
             }
+
+            await _context.SaveChangesAsync();
         }
 
         public async Task<IEnumerable<Match>> GetMatchesAsync(Guid? divisionId = null, Guid? roundId = null, string? groupName = null, Guid? teamId = null)

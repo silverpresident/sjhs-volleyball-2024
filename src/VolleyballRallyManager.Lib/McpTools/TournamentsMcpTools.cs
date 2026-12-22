@@ -169,9 +169,9 @@ public sealed class TournamentsMcpTools : McpToolBase
         return McpJson.Success(standings.Select((entry, index) => new
         {
             rank = index + 1,
-            entry.Team.Id,
-            entry.Team.Name,
-            entry.Team.School,
+            teamId = entry.Team?.Id ?? entry.TeamId,
+            teamName = entry.Team?.Name,
+            school = entry.Team?.School,
             entry.MatchesPlayed,
             entry.Wins,
             entry.Draws,

@@ -213,6 +213,20 @@ public class MatchService : IMatchService
                 Content = $"Match started"
             };
             match.CurrentSetNumber = 1;
+            var firstSet = await _context.MatchSets
+                .FirstOrDefaultAsync(s => s.MatchId == id && s.SetNumber == 1);
+            if (firstSet == null)
+            {
+                _context.MatchSets.Add(new MatchSet
+                {
+                    MatchId = id,
+                    SetNumber = 1,
+                    CreatedBy = userName,
+                    UpdatedBy = userName,
+                    CreatedAt = DateTime.Now,
+                    UpdatedAt = DateTime.Now
+                });
+            }
             await _context.SaveChangesAsync();
             await AddMatchUpdateAsync(update);
         }
@@ -449,6 +463,7 @@ public class MatchService : IMatchService
     {
         var match = await _context.Matches.FindAsync(matchId);
         if (match == null) return null;
+        if (match.CurrentSetNumber < 1) return null;
 
         return await _context.MatchSets
             .FirstOrDefaultAsync(ms => ms.MatchId == matchId && ms.SetNumber == match.CurrentSetNumber);

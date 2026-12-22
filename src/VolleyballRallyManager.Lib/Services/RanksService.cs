@@ -199,6 +199,7 @@ public class RanksService : IRanksService
             _logger.LogInformation("Updating team division ranks for tournament {TournamentId}", tournamentId);
 
             var teams = await _context.TournamentTeamDivisions
+            .Include(ttd => ttd.Team)
             .Where(ttd => ttd.TournamentId == tournamentId && ttd.DivisionId == divisionId)
             .ToListAsync();
             var nonPlayoffRoundIds = await _context.TournamentRounds

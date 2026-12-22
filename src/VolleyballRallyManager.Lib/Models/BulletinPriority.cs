@@ -13,5 +13,11 @@ public enum BulletinPriority
     [Display(Name = "Primary")]
     Primary,
     [Display(Name = "Secondary")]
-    Secondary
+    Secondary,
+    [Display(Name = "Routine")]
+    Routine,
+    [Display(Name = "High")]
+    High,
+    [Display(Name = "Urgent")]
+    Urgent
 }

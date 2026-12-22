@@ -232,8 +232,10 @@ public class TournamentRoundsMcpTools : McpToolBase
         RequireRole("Administrator", "Judge");
         if (!Guid.TryParse(roundId, out var id)) return McpJson.Error("roundId must be a GUID.");
         if (!TryParseIds(teamIds, out var ids)) return McpJson.Error("Every team ID must be a GUID.");
+        var existingCount = (await _tournamentRoundService.GetRoundTeamsAsync(id)).Count;
         await _tournamentRoundService.AddTeamsToRoundAsync(id, ids, CurrentUserName);
-        return McpJson.Success(new { roundId = id, teamCount = ids.Count });
+        var resultingCount = (await _tournamentRoundService.GetRoundTeamsAsync(id)).Count;
+        return McpJson.Success(new { roundId = id, teamCount = resultingCount, addedCount = resultingCount - existingCount });
     }
 
     [McpServerTool, Description("Replaces the teams assigned to a round.")]

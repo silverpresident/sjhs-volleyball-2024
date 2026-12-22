@@ -88,7 +88,10 @@ public class MatchesMcpTools : McpToolBase
             match.CourtLocation,
             match.GroupName,
             match.ScheduledTime,
-            match.ActualStartTime
+            match.ActualStartTime,
+            match.RefereeName,
+            match.ScorerName,
+            match.IsDisputed
         });
     }
 
@@ -304,8 +307,9 @@ public class MatchesMcpTools : McpToolBase
     {
         RequireAuthenticated();
         if (!Guid.TryParse(matchId, out var id)) return McpJson.Error("matchId must be a GUID.");
+        if (await _matchService.GetMatchAsync(id) == null) return McpJson.Error("Match not found.");
         var set = await _matchService.GetCurrentSetAsync(id);
-        return set == null ? McpJson.Error("No active set.") : McpJson.Success(new { set.Id, set.SetNumber, set.HomeTeamScore, set.AwayTeamScore, set.IsFinished, set.IsLocked });
+        return McpJson.Success(set == null ? null : new { set.Id, set.SetNumber, set.HomeTeamScore, set.AwayTeamScore, set.IsFinished, set.IsLocked });
     }
 
     [McpServerTool, Description("Gets a specific set by match ID and set number without creating it.")]

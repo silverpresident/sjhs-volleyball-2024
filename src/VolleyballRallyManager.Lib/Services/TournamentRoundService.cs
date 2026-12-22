@@ -1234,12 +1234,21 @@ public class TournamentRoundService : ITournamentRoundService
             var tournamentRound = await GetTournamentRoundByIdAsync(tournamentRoundId);
             if (tournamentRound == null)
             {
-                return;
+                throw new InvalidOperationException($"Tournament round {tournamentRoundId} not found");
             }
-            int seedNumber = await _context.TournamentRoundTeams.MaxAsync(trt => (int)trt.SeedNumber);
-            seedNumber += 1;
 
-            foreach (var teamId in selectedTeamIds)
+            var existingTeamIds = await _context.TournamentRoundTeams
+                .Where(trt => trt.TournamentRoundId == tournamentRoundId)
+                .Select(trt => trt.TeamId)
+                .ToListAsync();
+            var newTeamIds = selectedTeamIds.Distinct().Where(teamId => !existingTeamIds.Contains(teamId)).ToList();
+            var seedNumber = await _context.TournamentRoundTeams
+                .Where(trt => trt.TournamentRoundId == tournamentRoundId)
+                .Select(trt => (int?)trt.SeedNumber)
+                .MaxAsync() ?? 0;
+            seedNumber++;
+
+            foreach (var teamId in newTeamIds)
             {
                 var roundTeam = new TournamentRoundTeam
                 {
