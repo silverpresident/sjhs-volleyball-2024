@@ -123,9 +123,8 @@ public sealed class OAuthController : Controller
         var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, user.Id), new(ClaimTypes.Name, user.UserName ?? user.Email ?? user.Id) };
         claims.AddRange((await _userManager.GetRolesAsync(user)).Select(role => new Claim(ClaimTypes.Role, role)));
         var secret = _configuration["Jwt:SecretKey"] ?? throw new InvalidOperationException("Jwt:SecretKey must be configured.");
-        var resourceAudience = resource ?? $"{Request.Scheme}://{Request.Host}/mcp";
-        if (!string.Equals(resourceAudience, $"{Request.Scheme}://{Request.Host}/mcp", StringComparison.Ordinal))
-            return BadRequest(new { error = "invalid_target" });
+        var resourceAudience = _configuration["Jwt:Audience"] ?? throw new InvalidOperationException("Jwt:Audience must be configured.");
+
         var token = new JwtSecurityToken(_configuration["Jwt:Issuer"], resourceAudience, claims,
             expires: DateTime.Now.AddHours(1), signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret)), SecurityAlgorithms.HmacSha256));
         _logger.LogInformation("Issued MCP access token for user {UserId}", user.Id);
