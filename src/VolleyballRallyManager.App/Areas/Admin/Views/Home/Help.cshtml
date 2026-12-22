@@ -1,0 +1,108 @@
+@{
+    ViewData["Title"] = "Tournament Manager Guide";
+}
+
+<div class="container py-3">
+    <div class="mb-4">
+        <h1><i class="bi bi-question-circle text-success"></i> Tournament Manager Guide</h1>
+        <p class="lead">Use this checklist to set up a tournament, run each round, and record the champion.</p>
+        <a class="btn btn-success" asp-controller="ActiveTournament" asp-action="Index">Open Active Tournament</a>
+    </div>
+
+    <div class="alert alert-warning">
+        <strong>Before you begin:</strong> Plan the divisions, team counts, round formats, and advancement rules. Complete and check every match in a round before finalizing it. Finalizing calculates rankings and locks the round.
+    </div>
+
+    <div class="list-group mb-4">
+        <a class="list-group-item list-group-item-action" href="#setup">1. Create and activate a tournament</a>
+        <a class="list-group-item list-group-item-action" href="#divisions">2. Select divisions</a>
+        <a class="list-group-item list-group-item-action" href="#teams">3. Add teams and assign divisions</a>
+        <a class="list-group-item list-group-item-action" href="#seed">4. Seed teams</a>
+        <a class="list-group-item list-group-item-action" href="#first-round">5. Create the first round</a>
+        <a class="list-group-item list-group-item-action" href="#matches">6. Generate and schedule matches</a>
+        <a class="list-group-item list-group-item-action" href="#play">7. Play matches and enter results</a>
+        <a class="list-group-item list-group-item-action" href="#next-round">8. Finalize and create the next round</a>
+        <a class="list-group-item list-group-item-action" href="#finish">9. Repeat through the final</a>
+    </div>
+
+    <section id="setup" class="card mb-3">
+        <div class="card-body">
+            <h2 class="h4">1. Create and activate a tournament</h2>
+            <ol>
+                <li>Open <strong>Entities → Tournaments</strong>, then choose <strong>Create New Tournament</strong>.</li>
+                <li>Enter the tournament details and save.</li>
+                <li>On the tournament list, choose <strong>Set Active</strong> for the event you are running. Tournament setup screens use the active tournament.</li>
+            </ol>
+            <a asp-controller="Tournament" asp-action="Index">Manage tournaments</a>
+        </div>
+    </section>
+
+    <section id="divisions" class="card mb-3">
+        <div class="card-body">
+            <h2 class="h4">2. Select divisions</h2>
+            <p>From the active tournament page, choose <strong>Select Divisions</strong> (also shown as <strong>Set Divisions</strong>). Check each division that will compete and save.</p>
+            <a asp-controller="ActiveTournament" asp-action="SelectDivisions">Set tournament divisions</a>
+        </div>
+    </section>
+
+    <section id="teams" class="card mb-3">
+        <div class="card-body">
+            <h2 class="h4">3. Add teams and assign divisions</h2>
+            <p>Create any missing teams under <strong>Entities → Teams</strong>. Then open the active tournament and choose <strong>Select Teams</strong> to assign existing teams to the tournament and the correct divisions. Review the team list before moving on.</p>
+            <a asp-controller="TournamentTeams" asp-action="BulkAssign">Assign tournament teams</a>
+        </div>
+    </section>
+
+    <section id="seed" class="card mb-3">
+        <div class="card-body">
+            <h2 class="h4">4. Seed teams</h2>
+            <p>Choose <strong>Seed Teams</strong> from the active tournament page. Select a division and a seeding method. Use <strong>Seed Unseeded</strong> to assign seeds to teams without one, or <strong>Reseed All</strong> to replace the division's existing seed order. Review the resulting numbers: seeds affect first-round placement and may break ranking ties.</p>
+            <a asp-controller="TournamentTeams" asp-action="AutoSeed">Open team seeding</a>
+        </div>
+    </section>
+
+    <section id="first-round" class="card mb-3">
+        <div class="card-body">
+            <h2 class="h4">5. Create the first round</h2>
+            <p>Open <strong>Tournament → Tournament Rounds</strong>, filter to a division if needed, then choose <strong>Create First Round</strong>. Pick the round template and set how many teams should advance and the advancement strategy. The first round starts with the teams assigned to that division.</p>
+            <a asp-controller="TournamentRounds" asp-action="Index">Open tournament rounds</a>
+        </div>
+    </section>
+
+    <section id="matches" class="card mb-3">
+        <div class="card-body">
+            <h2 class="h4">6. Generate and schedule matches</h2>
+            <p>On the round details page, choose <strong>Generate Matches</strong>. Confirm the match strategy, first start time, starting court, number of courts, and time interval, then generate. Check the resulting fixtures and schedule; use match editing or batch editing to correct scheduling details when needed.</p>
+            <p class="mb-0"><strong>Check before play:</strong> Confirm team pairings, court assignments, and start times with the event schedule.</p>
+        </div>
+    </section>
+
+    <section id="play" class="card mb-3">
+        <div class="card-body">
+            <h2 class="h4">7. Play matches and enter results</h2>
+            <p>Open <strong>Matches</strong> or a match from the round details page. Use the match scoring/update screen to enter set scores as play progresses, then finish the match when its result is confirmed. Correct any score or match details before finalizing the round.</p>
+            <a asp-controller="Matches" asp-action="Index">Open matches</a>
+        </div>
+    </section>
+
+    <section id="next-round" class="card mb-3">
+        <div class="card-body">
+            <h2 class="h4">8. Finalize and create the next round</h2>
+            <ol>
+                <li>When every match is finished, review scores and standings on the round details page.</li>
+                <li>Choose <strong>Finalize Round</strong>. The system calculates rankings and locks the round.</li>
+                <li>Choose <strong>Generate Next Round</strong> and set its round template, qualifying team selection, advancement count and strategy, and match format.</li>
+                <li>Check the selected teams and seeds, then generate that round's matches.</li>
+            </ol>
+            <div class="alert alert-info mb-0">You must finalize a round before teams can be selected into the next round. Verify results first because finalization locks the round.</div>
+        </div>
+    </section>
+
+    <section id="finish" class="card mb-4">
+        <div class="card-body">
+            <h2 class="h4">9. Repeat through the final</h2>
+            <p>For each new round, schedule matches, play them, enter and check results, then finalize the round. Repeat until the championship round is complete. Finalize it to calculate the final standings.</p>
+            <p class="mb-0">For round status, selection strategies, and troubleshooting, see <code>docs/TOURNAMENT_ROUNDS_USER_GUIDE.md</code> in the project documentation.</p>
+        </div>
+    </section>
+</div>

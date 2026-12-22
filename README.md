@@ -19,6 +19,7 @@ The solution consists of three main projects:
    - Match management
    - Tournament awards and public results
    - Team management
+- Tournament manager setup and match day guide in the admin navigation
    - Bulletins
    - Real-time updates
 

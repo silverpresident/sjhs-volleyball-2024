@@ -54,5 +54,10 @@ namespace VolleyballRallyManager.App.Areas.Admin.Controllers
 
             return View(viewModel);
         }
+
+        public IActionResult Help()
+        {
+            return View();
+        }
     }
 }
