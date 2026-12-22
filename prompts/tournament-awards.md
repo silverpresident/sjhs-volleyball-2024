@@ -17,3 +17,4 @@ In the public TournamentController create a Results view.
 - On this view display at the top a card with all the awards for the active tournament
 - Then display the top 3 team for the most recent round
 - then display the winner for all the other round (most recent round first)
+- if the round has groups then the results page should list the top team for each group.

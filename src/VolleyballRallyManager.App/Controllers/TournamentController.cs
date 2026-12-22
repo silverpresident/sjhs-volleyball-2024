@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VolleyballRallyManager.App.Models;
 using VolleyballRallyManager.Lib.Common;
+using VolleyballRallyManager.Lib.Models;
 using VolleyballRallyManager.Lib.Services;
 using VolleyballRallyManager.Lib.Data;
 
@@ -71,13 +72,26 @@ public class TournamentController : Controller
             .OrderByDescending(r => r.RoundNumber).ThenByDescending(r => r.IsPlayoff).ThenBy(r => r.Division.Name)
             .ToListAsync();
         var recent = rounds.FirstOrDefault();
-        var standings = recent?.TournamentRoundTeams.OrderBy(t => t.Rank > 0 ? t.Rank : int.MaxValue)
-            .ThenByDescending(t => t.Points).ThenByDescending(t => t.ScoreDifference).ThenByDescending(t => t.ScoreFor).Take(3).ToList() ?? [];
+        var hasGroups = recent?.GroupingStrategy != GroupGenerationStrategy.NoGroup
+            && recent?.TournamentRoundTeams.Any(t => !string.IsNullOrWhiteSpace(t.GroupName)) == true;
+        var standings = recent == null ? [] : hasGroups
+            ? recent.TournamentRoundTeams
+                .Where(t => !string.IsNullOrWhiteSpace(t.GroupName))
+                .GroupBy(t => t.GroupName)
+                .OrderBy(g => g.Key)
+                .Select(g => g.OrderBy(t => t.Rank > 0 ? t.Rank : int.MaxValue)
+                    .ThenByDescending(t => t.Points).ThenByDescending(t => t.ScoreDifference)
+                    .ThenByDescending(t => t.ScoreFor).First())
+                .ToList()
+            : recent.TournamentRoundTeams.OrderBy(t => t.Rank > 0 ? t.Rank : int.MaxValue)
+                .ThenByDescending(t => t.Points).ThenByDescending(t => t.ScoreDifference)
+                .ThenByDescending(t => t.ScoreFor).Take(3).ToList();
         return View(new TournamentResultsViewModel
         {
             Tournament = tournament,
             Awards = await _awardService.GetPublishedForTournamentAsync(tournament.Id),
             MostRecentRound = recent,
+            RecentRoundHasGroups = hasGroups,
             RecentTopTeams = standings,
             EarlierRoundWinners = rounds.Skip(1).Select(r => (r, r.TournamentRoundTeams.OrderBy(t => t.Rank > 0 ? t.Rank : int.MaxValue).ThenByDescending(t => t.Points).FirstOrDefault())).ToList()
         });
