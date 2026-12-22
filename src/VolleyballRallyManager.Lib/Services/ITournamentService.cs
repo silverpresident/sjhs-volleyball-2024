@@ -38,7 +38,7 @@ namespace VolleyballRallyManager.Lib.Services
         /// <summary>Counts teams assigned to a tournament division.</summary>
         Task<int> GetTournamentTeamCountAsync(Guid tournamentId, Guid divisionId);
         /// <summary>Gets team assignments for a tournament division, including team details.</summary>
-        Task<List<TournamentTeamDivision>> GetTournamentTeamAssignmentsAsync(Guid tournamentId, Guid divisionId);
+        Task<List<TournamentTeamDivision>> GetTournamentTeamAssignmentsAsync(Guid tournamentId, Guid? divisionId = null);
 
         /// <summary>
         /// Gets all matches in a specific tournament.

@@ -21,6 +21,7 @@ The names below are the actual MCP tool names. Parameters in brackets are option
 - `get_active_tournament_matches(division_id?, round_id?, group_name?, team_id?)`: list active tournament matches filtered by any supplied GUID/group; `round_id` is a tournament round ID.
 - `get_active_tournament_team_count(division_id?)`; `get_active_tournament_match_count(match_state="None", division_id?)`: counts, optionally scoped by division/state.
 - `get_next_match_start_time`: next scheduled start time.
+- `get_court_schedule(court_location, from_time?, to_time?)`: active tournament schedule for a court, including its next match in the requested window.
 - `get_recent_active_tournament_matches(count=10)`: latest matches; count is clamped to 1–50.
 - `get_available_divisions`; `get_available_teams`: candidates not already attached to the active tournament (teams require Administrator).
 - `add_team_to_active_tournament(team_id, division_id, group_name="", seed_number=0, rating=0)`: add an existing team assignment. `set_active_tournament_team` has the same inputs and updates the assignment. Seed and rating cannot be negative.
@@ -33,14 +34,17 @@ The names below are the actual MCP tool names. Parameters in brackets are option
 - `create_tournament(name, description, tournament_date, registration_url?)`; `update_tournament(tournament_id, name, description, tournament_date, registration_url?)`; `set_active_tournament(tournament_id)`: create/edit/activate (Administrator). Activating changes which tournament active-tournament tools operate on.
 - `update_tournament_rules(tournament_id, rules_markdown)`: replace Markdown rules (Administrator).
 - `get_tournament_divisions(tournament_id)`; `add_division_to_tournament(tournament_id, division_id)`; `remove_division_from_tournament(tournament_id, division_id)`: inspect/change division association (writes require Administrator).
-- `get_tournament_teams(tournament_id)`; `add_team_to_tournament(tournament_id, team_id, division_id, group="", seed_number=0)`; `remove_team_from_tournament(tournament_id, team_id)`: inspect/change team registration (writes require Administrator).
+- `get_tournament_teams(tournament_id)`: lists each division assignment with team, division, group, seed, and rank. `add_team_to_tournament(tournament_id, team_id, division_id, group="", seed_number=0)` and `remove_team_from_tournament(tournament_id, team_id)` change registration (writes require Administrator).
 - `get_tournament_matches(tournament_id)`: list matches for a tournament.
 - `get_division_leaderboard(division_id, tournament_id?)`: ordered standings for the active tournament by default, or the supplied tournament, including match record, points, sets and scores.
+- `get_team_tournament_stats(team_id, tournament_id?)`: one team's non-playoff tournament stats by division, including W-L-D, points, sets, and score difference; defaults to active tournament.
 - `get_teams_by_division(division_id, tournament_id?)`; `get_tournament_division_details(tournament_id, division_id)`: tournament-scoped team list or division detail.
 - `recalculate_team_statistics(team_id)`: recompute statistics from match results (Administrator or Judge).
 - `recalculate_tournament_team_statistics(tournament_id)`: recompute statistics for every distinct team registered in the tournament (Administrator or Judge).
+- `refresh_tournament_statistics(tournament_id)`: recompute team statistics, then division ranks (Administrator or Judge).
 - `update_division_ranks(tournament_id, division_id?)`: synchronously recalculate division standings and ranks; omit `division_id` to update every tournament division (Administrator or Judge). Use after round finalization or bulk team statistics recalculation. Returns updated team records per division.
 - `get_tournament_round_summary(round_id)`; `get_tournament_round_details(round_id)`: inspect one round.
+- `reopen_and_refinalize_tournament_round(round_id)`: unfinalizes a round if needed, then finalizes it again and updates division ranks after match results have been corrected (Administrator or Judge).
 - Division tools: `get_divisions`; `get_division(division_id)`; `create_division(name, color_hex="#007bff")`; `update_division(division_id, name, color_hex="#007bff")`; `delete_division(division_id)`. Deletion is blocked while referenced by tournament divisions, team divisions, or rounds.
 
 ### Round templates and tournament rounds
@@ -54,7 +58,7 @@ The names below are the actual MCP tool names. Parameters in brackets are option
 - `get_qualifying_team_ids(round_id)`; `get_playoff_candidates(previous_round_id, count)`: inspect likely qualifiers/candidates before creating a subsequent round.
 - `get_round_readiness(round_id)`: check whether teams/matches exist and matches are complete.
 - `generate_round_matches(round_id, start_time, starting_court_number=1, number_of_courts=1, match_time_interval=30)`: create the round's match schedule using its configured generation strategy. Verify round contents/readiness first; time interval is minutes.
-- `finalize_tournament_round(round_id)` locks completed round results; `unfinalize_tournament_round(round_id)` reopens it. Confirm intent before either state change.
+- `finalize_tournament_round(round_id)` locks completed round results and updates the division ranks; `unfinalize_tournament_round(round_id)` reopens it. Confirm intent before either state change.
 - `delete_tournament_rounds(tournament_id)`: deletes every round for that tournament (Administrator; destructive).
 
 ### Matches and scoring
@@ -82,10 +86,15 @@ The names below are the actual MCP tool names. Parameters in brackets are option
 ### Awards, chat and users
 
 - `get_tournament_awards`: administrator-only awards list; includes private internal notes.
+- `set_tournament_awards_published(tournament_id, is_published)`: publish or unpublish all awards for one tournament (Administrator).
 - `create_tournament_award(label, recipient, public_note, tournament_id, division_id?, is_published=false, internal_note="")`; `update_tournament_award(award_id, ...)`; `delete_tournament_award(award_id)`: all require Administrator. Public results show published awards for the active tournament; keep internal notes private.
 - Chat tools: `get_chat_rooms`, `get_my_chat_rooms`, `get_chat_room(room_id)`, `get_chat_message(message_id)`, `get_recent_chat_messages(room_id, count=50)`, `get_older_chat_messages(room_id, before_timestamp, count=50)`, `get_chat_room_members(room_id)`, `get_my_chat_membership(room_id)`, `is_chat_room_member(room_id, user_id)`, `get_unread_chat_count(room_id)`, `mark_chat_room_read(room_id)`, `send_chat_message(room_id, content)`, `create_chat_room(name, description?, room_type="Public", required_role?)`, `get_or_create_direct_chat_room(other_user_id)`, `toggle_chat_room_mute(room_id)`, `add_chat_room_member(room_id, user_id, is_room_admin=false)`, `remove_chat_room_member(room_id, user_id)`, `delete_chat_room(room_id)`. Room/message access is checked for the caller; membership administration and room deletion require Administrator. Message count is capped at 50.
 - User tools (Administrator only): `list_users(search?)` (up to 200); `get_user_roles(user_id)`; `create_user(email, roles?)`; `update_user(user_id, email, email_confirmed, enabled, roles)`; `add_user_role(user_id, role)`; `remove_user_role(user_id, role)`; `set_user_enabled(user_id, enabled)`; `get_user_claims(user_id)`; `add_user_claim(user_id, type, value)`; `remove_user_claim(user_id, type, value)`. Role names must already exist. New users have no password; use supported external sign-in/account recovery.
 
 ## Keep this reference aligned
+
+MCP date/time inputs and outputs use the server system's local timezone. Naive date/time inputs are treated as local wall time, and serialized `DateTime` values include the system-local UTC offset. `Match.ScheduledTime` is stored as local wall time.
+
+Tournament-level team statistics and division standings exclude every playoff round. Use `refresh_tournament_statistics` after correcting match results when you need team totals and ranks rebuilt together.
 
 When adding or changing an `[McpServerTool]`, update this reference in the same change: include exact MCP name, required/optional inputs and defaults, important side effects, role requirements, and a short workflow note where order matters. Keep the runtime `[Description]` and parameter `[Description]` attributes useful on their own because clients discover those without opening this file.

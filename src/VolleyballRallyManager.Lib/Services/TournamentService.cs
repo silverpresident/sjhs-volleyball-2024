@@ -70,13 +70,14 @@ namespace VolleyballRallyManager.Lib.Services
                 .CountAsync(ttd => ttd.TournamentId == tournamentId && ttd.DivisionId == divisionId);
         }
 
-        public async Task<List<TournamentTeamDivision>> GetTournamentTeamAssignmentsAsync(Guid tournamentId, Guid divisionId)
+        public async Task<List<TournamentTeamDivision>> GetTournamentTeamAssignmentsAsync(Guid tournamentId, Guid? divisionId = null)
         {
-            return await _context.TournamentTeamDivisions
+            var query = _context.TournamentTeamDivisions
                 .Include(ttd => ttd.Team)
-                .Where(ttd => ttd.TournamentId == tournamentId && ttd.DivisionId == divisionId)
-                .OrderBy(ttd => ttd.SeedNumber)
-                .ToListAsync();
+                .Include(ttd => ttd.Division)
+                .Where(ttd => ttd.TournamentId == tournamentId);
+            if (divisionId.HasValue) query = query.Where(ttd => ttd.DivisionId == divisionId.Value);
+            return await query.OrderBy(ttd => ttd.Division.Name).ThenBy(ttd => ttd.SeedNumber).ToListAsync();
         }
 
         public async Task<IEnumerable<Match>> GetTournamentMatchesAsync(Guid tournamentId)
@@ -218,10 +219,18 @@ namespace VolleyballRallyManager.Lib.Services
                 ttd.ScoreFor = 0;
                 ttd.ScoreAgainst = 0;
                 ttd.TotalPoints = 0;
+                ttd.SetsFor = 0;
+                ttd.SetsAgainst = 0;
 
-                // Get all finished matches for this team in the specific tournament
+                var nonPlayoffRoundIds = await _context.TournamentRounds
+                    .Where(r => r.TournamentId == ttd.TournamentId && r.DivisionId == ttd.DivisionId && !r.IsPlayoff)
+                    .Select(r => r.Id)
+                    .ToListAsync();
                 var matches = await _context.Matches
-                    .Where(m => (m.HomeTeamId == teamId || m.AwayTeamId == teamId) && m.IsFinished && m.TournamentId == ttd.TournamentId)
+                    .Include(m => m.Sets)
+                    .Where(m => (m.HomeTeamId == teamId || m.AwayTeamId == teamId) && m.IsFinished
+                        && m.TournamentId == ttd.TournamentId && m.DivisionId == ttd.DivisionId
+                        && nonPlayoffRoundIds.Contains(m.TournamentRoundId))
                     .ToListAsync();
 
                 foreach (var match in matches)
@@ -230,8 +239,10 @@ namespace VolleyballRallyManager.Lib.Services
 
                     if (match.HomeTeamId == teamId)
                     {
-                        ttd.ScoreFor += match.HomeTeamScore;
-                        ttd.ScoreAgainst += match.AwayTeamScore;
+                        ttd.SetsFor += match.HomeTeamScore;
+                        ttd.SetsAgainst += match.AwayTeamScore;
+                        ttd.ScoreFor += match.Sets.Sum(s => s.HomeTeamScore);
+                        ttd.ScoreAgainst += match.Sets.Sum(s => s.AwayTeamScore);
 
                         if (match.HomeTeamScore > match.AwayTeamScore)
                         {
@@ -250,8 +261,10 @@ namespace VolleyballRallyManager.Lib.Services
                     }
                     else // Away team
                     {
-                        ttd.ScoreFor += match.AwayTeamScore;
-                        ttd.ScoreAgainst += match.HomeTeamScore;
+                        ttd.SetsFor += match.AwayTeamScore;
+                        ttd.SetsAgainst += match.HomeTeamScore;
+                        ttd.ScoreFor += match.Sets.Sum(s => s.AwayTeamScore);
+                        ttd.ScoreAgainst += match.Sets.Sum(s => s.HomeTeamScore);
 
                         if (match.AwayTeamScore > match.HomeTeamScore)
                         {

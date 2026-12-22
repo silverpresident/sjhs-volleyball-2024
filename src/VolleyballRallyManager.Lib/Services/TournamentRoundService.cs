@@ -838,6 +838,7 @@ public class TournamentRoundService : ITournamentRoundService
             tournamentRound.UpdatedAt = DateTime.Now;
 
             await _context.SaveChangesAsync();
+            await _ranksService.UpdateDivisionRanksAsync(tournamentRound.TournamentId, tournamentRound.DivisionId);
 
             _logger.LogInformation("Finalized round {TournamentRoundId}", tournamentRoundId);
 

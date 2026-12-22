@@ -48,4 +48,22 @@ public sealed class TournamentAwardService(ApplicationDbContext context, ILogger
         award.IsPublished = !award.IsPublished; award.UpdatedBy = userName; award.UpdatedAt = DateTime.Now;
         await context.SaveChangesAsync(); return award.IsPublished;
     }
+
+    public async Task<int> SetTournamentPublishedAsync(Guid tournamentId, bool isPublished, string userName)
+    {
+        try
+        {
+            return await context.TournamentAwards
+                .Where(a => a.TournamentId == tournamentId && a.IsPublished != isPublished)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(a => a.IsPublished, isPublished)
+                    .SetProperty(a => a.UpdatedBy, userName)
+                    .SetProperty(a => a.UpdatedAt, DateTime.Now));
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Could not set published state for tournament {TournamentId} awards", tournamentId);
+            throw;
+        }
+    }
 }

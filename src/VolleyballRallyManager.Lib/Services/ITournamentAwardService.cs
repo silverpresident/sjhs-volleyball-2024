@@ -11,4 +11,5 @@ public interface ITournamentAwardService
     Task<TournamentAward?> UpdateAsync(TournamentAward award, string userName);
     Task<bool> DeleteAsync(Guid id);
     Task<bool?> TogglePublishedAsync(Guid id, string userName);
+    Task<int> SetTournamentPublishedAsync(Guid tournamentId, bool isPublished, string userName);
 }

@@ -11,10 +11,11 @@ namespace VolleyballRallyManager.Lib.McpTools;
 public sealed class ActiveTournamentMcpTools : McpToolBase
 {
     private readonly IActiveTournamentService _service;
+    private readonly IMatchService _matchService;
     private readonly ILogger<ActiveTournamentMcpTools> _logger;
 
-    public ActiveTournamentMcpTools(IActiveTournamentService service, IHttpContextAccessor accessor, ILogger<ActiveTournamentMcpTools> logger) : base(accessor)
-    { _service = service; _logger = logger; }
+    public ActiveTournamentMcpTools(IActiveTournamentService service, IMatchService matchService, IHttpContextAccessor accessor, ILogger<ActiveTournamentMcpTools> logger) : base(accessor)
+    { _service = service; _matchService = matchService; _logger = logger; }
 
     [McpServerTool, Description("Gets divisions and team counts for the active tournament.")]
     public async Task<string> GetActiveTournamentSummaryAsync()
@@ -35,7 +36,7 @@ public sealed class ActiveTournamentMcpTools : McpToolBase
         RequireAuthenticated();
         if (!TryOptionalGuid(divisionId, out var division) || !TryOptionalGuid(roundId, out var round) || !TryOptionalGuid(teamId, out var team)) return McpJson.Error("Optional IDs must be GUIDs when supplied.");
         var matches = await _service.GetMatchesAsync(division, round, groupName, team);
-        return McpJson.Success(matches.Select(m => new { m.Id, m.MatchNumber, m.HomeTeamId, m.AwayTeamId, m.HomeTeamScore, m.AwayTeamScore, m.IsFinished, m.ScheduledTime, m.CourtLocation }));
+        return McpJson.Success(matches.Select(m => new { m.Id, m.TournamentId, m.DivisionId, m.GroupName, m.TournamentRoundId, m.MatchNumber, m.HomeTeamId, m.AwayTeamId, m.HomeTeamScore, m.AwayTeamScore, m.IsFinished, m.ScheduledTime, m.CourtLocation }));
     }
 
     [McpServerTool, Description("Gets active tournament team counts, optionally by division.")]
@@ -59,6 +60,34 @@ public sealed class ActiveTournamentMcpTools : McpToolBase
     {
         RequireAuthenticated();
         return McpJson.Success(new { startTime = await _service.GetNextMatchStartTimeAsync() });
+    }
+
+    [McpServerTool, Description("Gets the active tournament schedule for one court in the system's local timezone, including the next match.")]
+    public async Task<string> GetCourtScheduleAsync(string courtLocation, DateTime? fromTime = null, DateTime? toTime = null)
+    {
+        RequireAuthenticated();
+        if (string.IsNullOrWhiteSpace(courtLocation)) return McpJson.Error("courtLocation is required.");
+        var tournament = await _service.GetActiveTournamentAsync();
+        if (tournament == null) return McpJson.Error("No active tournament.");
+        var from = ToSystemLocal(fromTime ?? DateTime.Now);
+        var to = toTime.HasValue ? ToSystemLocal(toTime.Value) : (DateTime?)null;
+        if (to.HasValue && to.Value < from) return McpJson.Error("toTime must be at or after fromTime.");
+        var matches = (await _matchService.GetTournamentScheduleAsync(tournament.Id))
+            .Where(m => string.Equals(m.CourtLocation, courtLocation.Trim(), StringComparison.OrdinalIgnoreCase)
+                && ToSystemLocal(m.ScheduledTime) >= from
+                && (!to.HasValue || ToSystemLocal(m.ScheduledTime) <= to.Value))
+            .OrderBy(m => m.ScheduledTime)
+            .ToList();
+        var next = matches.FirstOrDefault(m => ToSystemLocal(m.ScheduledTime) >= DateTime.Now);
+        return McpJson.Success(new
+        {
+            tournamentId = tournament.Id,
+            courtLocation = courtLocation.Trim(),
+            fromTime = from,
+            toTime = to,
+            nextMatch = next == null ? null : new { next.Id, next.MatchNumber, next.ScheduledTime, next.HomeTeamId, next.AwayTeamId },
+            matches = matches.Select(m => new { m.Id, m.MatchNumber, m.ScheduledTime, m.HomeTeamId, m.AwayTeamId, m.HomeTeamScore, m.AwayTeamScore, m.IsFinished, m.DivisionId, m.GroupName })
+        });
     }
 
     [McpServerTool, Description("Adds an existing team to an active tournament division.")]
@@ -135,4 +164,11 @@ public sealed class ActiveTournamentMcpTools : McpToolBase
         id = parsed;
         return true;
     }
+
+    private static DateTime ToSystemLocal(DateTime value) => value.Kind switch
+    {
+        DateTimeKind.Utc => value.ToLocalTime(),
+        DateTimeKind.Unspecified => DateTime.SpecifyKind(value, DateTimeKind.Local),
+        _ => value
+    };
 }

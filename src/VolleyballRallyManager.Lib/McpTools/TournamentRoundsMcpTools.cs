@@ -141,7 +141,7 @@ public class TournamentRoundsMcpTools : McpToolBase
         if (round == null) return McpJson.Error("Tournament round not found.");
         var teams = await _tournamentRoundService.GetRoundTeamsAsync(id);
         var matches = await _tournamentRoundService.GetRoundMatchesAsync(id);
-        return McpJson.Success(new { teams = teams.Select(t => new { t.TeamId, t.SeedNumber, t.GroupName, t.Rank }), matches = matches.Select(m => new { m.Id, m.MatchNumber, m.HomeTeamId, m.AwayTeamId, m.HomeTeamScore, m.AwayTeamScore, m.IsFinished, m.ScheduledTime }) });
+        return McpJson.Success(new { teams = teams.Select(t => new { t.TeamId, t.SeedNumber, t.GroupName, t.Rank, t.MatchesPlayed, t.Wins, t.Draws, t.Losses, t.Points, t.SetsFor, t.SetsAgainst, t.SetsDifference, t.ScoreFor, t.ScoreAgainst, t.ScoreDifference }), matches = matches.Select(m => new { m.Id, m.MatchNumber, m.HomeTeamId, m.AwayTeamId, m.HomeTeamScore, m.AwayTeamScore, m.IsFinished, m.ScheduledTime }) });
     }
 
     [McpServerTool]
@@ -152,6 +152,20 @@ public class TournamentRoundsMcpTools : McpToolBase
         if (!Guid.TryParse(roundId, out var id)) return McpJson.Error("roundId must be a GUID.");
         var round = await _tournamentRoundService.UnfinalizeRoundAsync(id, CurrentUserName);
         return McpJson.Success(new { round.Id, round.IsFinished, round.IsLocked });
+    }
+
+    [McpServerTool]
+    [Description("Reopens a round and finalizes it again to recalculate round and division ranks after match results have been corrected. Requires Administrator or Judge.")]
+    public async Task<string> ReopenAndRefinalizeTournamentRoundAsync(string roundId)
+    {
+        RequireRole("Administrator", "Judge");
+        if (!Guid.TryParse(roundId, out var id)) return McpJson.Error("roundId must be a GUID.");
+        var round = await _tournamentRoundService.GetTournamentRoundByIdAsync(id);
+        if (round == null) return McpJson.Error("Tournament round not found.");
+        if (round.IsFinished || round.IsLocked)
+            await _tournamentRoundService.UnfinalizeRoundAsync(id, CurrentUserName);
+        var finalized = await _tournamentRoundService.FinalizeRoundAsync(id, CurrentUserName);
+        return McpJson.Success(new { roundId = finalized.Id, finalized = finalized.IsFinished, divisionRanksUpdated = true });
     }
 
     [McpServerTool]

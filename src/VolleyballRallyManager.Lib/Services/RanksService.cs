@@ -29,6 +29,10 @@ public class RanksService : IRanksService
     public async Task UpdateTeamStatisticsAsync(Match match)
     {
         if (match == null || !match.IsFinished) return;
+        var tournamentRound = await _context.TournamentRounds
+            .AsNoTracking()
+            .FirstOrDefaultAsync(round => round.Id == match.TournamentRoundId);
+        if (tournamentRound == null || tournamentRound.IsPlayoff) return;
 
         var homeTeam = await GetTeamAsync(match.TournamentId, match.HomeTeamId);
         var awayTeam = await GetTeamAsync(match.TournamentId, match.AwayTeamId);
@@ -197,11 +201,14 @@ public class RanksService : IRanksService
             var teams = await _context.TournamentTeamDivisions
             .Where(ttd => ttd.TournamentId == tournamentId && ttd.DivisionId == divisionId)
             .ToListAsync();
-            var tournamanetRounds = await _context.TournamentRounds
+            var nonPlayoffRoundIds = await _context.TournamentRounds
                 .Where(ttd => ttd.TournamentId == tournamentId && ttd.DivisionId == divisionId)
+                .Where(round => !round.IsPlayoff)
+                .Select(round => round.Id)
                 .ToListAsync();
             var tournamanetRoundTeams = await _context.TournamentRoundTeams
-                .Where(ttd => ttd.TournamentId == tournamentId && ttd.DivisionId == divisionId)
+                .Where(ttd => ttd.TournamentId == tournamentId && ttd.DivisionId == divisionId
+                    && nonPlayoffRoundIds.Contains(ttd.TournamentRoundId))
                 .ToListAsync();
 
             foreach (var team in teams)
@@ -220,18 +227,6 @@ public class RanksService : IRanksService
                 var roundRanks = tournamanetRoundTeams.Where(trt => trt.TeamId == team.TeamId);
                 foreach (var roundRank in roundRanks)
                 {
-                    if (roundRank.TournamentRound?.IsPlayoff == true)
-                    {
-                        if (roundRank.Wins > 0)
-                        {
-                            team.RankingPoints += 1;
-                        }
-                        if (roundRank.MatchesPlayed > 0)
-                        {
-                            team.RankingPoints += 1;
-                        }
-                        continue;
-                    }
                     team.ScoreAgainst += roundRank.ScoreAgainst;
                     team.ScoreFor += roundRank.ScoreFor;
                     team.RankingPoints += roundRank.RankingPoints;

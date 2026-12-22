@@ -44,4 +44,14 @@ public sealed class TournamentAwardsMcpTools(ITournamentAwardService awards, IHt
         if (!Guid.TryParse(awardId, out var id)) return McpJson.Error("awardId must be a GUID.");
         return await awards.DeleteAsync(id) ? McpJson.Success(new { awardId = id, deleted = true }) : McpJson.Error("Award not found.");
     }
+
+    [McpServerTool, Description("Publishes or unpublishes every award in a tournament. Requires Administrator.")]
+    public async Task<string> SetTournamentAwardsPublishedAsync(string tournamentId, bool isPublished)
+    {
+        RequireRole("Administrator");
+        if (!Guid.TryParse(tournamentId, out var id)) return McpJson.Error("tournamentId must be a GUID.");
+        var changedCount = await awards.SetTournamentPublishedAsync(id, isPublished, CurrentUserName);
+        logger.LogInformation("MCP user {UserId} set published={IsPublished} for {ChangedCount} awards in tournament {TournamentId}", CurrentUserId, isPublished, changedCount, id);
+        return McpJson.Success(new { tournamentId = id, isPublished, changedCount });
+    }
 }

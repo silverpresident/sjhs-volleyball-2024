@@ -120,8 +120,8 @@ public sealed class TournamentsMcpTools : McpToolBase
     {
         RequireAuthenticated();
         if (!Guid.TryParse(tournamentId, out var id)) return McpJson.Error("tournamentId must be a GUID.");
-        var items = await _service.GetTournamentTeamsAsync(id);
-        return McpJson.Success(items.Select(t => new { t.Id, t.Name, t.School }));
+        var items = await _service.GetTournamentTeamAssignmentsAsync(id);
+        return McpJson.Success(items.Select(t => new { t.TeamId, teamName = t.Team.Name, t.Team.School, t.DivisionId, divisionName = t.Division.Name, t.GroupName, t.SeedNumber, t.Rank }));
     }
 
     [McpServerTool, Description("Adds a team to a tournament division.")]
@@ -186,6 +186,30 @@ public sealed class TournamentsMcpTools : McpToolBase
         }));
     }
 
+    [McpServerTool, Description("Gets one team's non-playoff tournament statistics: W-L-D, points, sets, and score difference. Defaults to the active tournament.")]
+    public async Task<string> GetTeamTournamentStatsAsync(string teamId, string? tournamentId = null)
+    {
+        RequireAuthenticated();
+        if (!Guid.TryParse(teamId, out var id)) return McpJson.Error("teamId must be a GUID.");
+        Guid? tid = null;
+        if (!string.IsNullOrWhiteSpace(tournamentId))
+        {
+            if (!Guid.TryParse(tournamentId, out var parsed)) return McpJson.Error("tournamentId must be a GUID.");
+            tid = parsed;
+        }
+        else tid = (await _service.GetActiveTournamentAsync())?.Id;
+        if (!tid.HasValue) return McpJson.Error("No active tournament. Supply tournamentId or activate a tournament.");
+        var assignments = (await _service.GetTournamentTeamAssignmentsAsync(tid.Value)).Where(t => t.TeamId == id).ToList();
+        if (assignments.Count == 0) return McpJson.Error("Team is not registered in that tournament.");
+        return McpJson.Success(assignments.Select(t => new
+        {
+            teamId = t.TeamId, teamName = t.Team.Name, tournamentId = t.TournamentId,
+            t.DivisionId, divisionName = t.Division.Name, t.GroupName, t.SeedNumber, t.Rank,
+            t.MatchesPlayed, t.Wins, t.Losses, t.Draws, points = t.TotalPoints,
+            t.SetsFor, t.SetsAgainst, t.SetsDifference, t.ScoreFor, t.ScoreAgainst, t.ScoreDifference
+        }));
+    }
+
     [McpServerTool, Description("Gets teams assigned to a division.")]
     public async Task<string> GetTeamsByDivisionAsync(string divisionId, string? tournamentId = null)
     {
@@ -223,6 +247,19 @@ public sealed class TournamentsMcpTools : McpToolBase
         var teamIds = teams.Select(t => t.Id).Distinct().ToList();
         foreach (var teamId in teamIds) await _service.RecalculateTeamStatisticsAsync(teamId);
         return McpJson.Success(new { tournamentId = id, teamCount = teamIds.Count, recalculated = true });
+    }
+
+    [McpServerTool, Description("Recalculates all team statistics and division ranks for a tournament. Requires Administrator or Judge role.")]
+    public async Task<string> RefreshTournamentStatisticsAsync(string tournamentId)
+    {
+        RequireRole("Administrator", "Judge");
+        if (!Guid.TryParse(tournamentId, out var id)) return McpJson.Error("tournamentId must be a GUID.");
+        var teamIds = (await _service.GetTournamentTeamsAsync(id)).Select(t => t.Id).Distinct().ToList();
+        foreach (var teamId in teamIds) await _service.RecalculateTeamStatisticsAsync(teamId);
+        var divisions = await _service.GetTournamentDivisionsAsync(id);
+        foreach (var division in divisions) await _ranksService.UpdateDivisionRanksAsync(id, division.Id);
+        _logger.LogInformation("MCP user {UserId} refreshed statistics for tournament {TournamentId}: {TeamCount} teams and {DivisionCount} divisions", CurrentUserId, id, teamIds.Count, divisions.Count());
+        return McpJson.Success(new { tournamentId = id, teamCount = teamIds.Count, divisionCount = divisions.Count(), refreshed = true });
     }
 
     [McpServerTool, Description("Updates division standings and ranks for one division or every division in a tournament. Requires Administrator or Judge role.")]
