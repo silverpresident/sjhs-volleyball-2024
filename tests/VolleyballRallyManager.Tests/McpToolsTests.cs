@@ -156,8 +156,9 @@ public class McpToolsTests
         tournamentServiceMock.Setup(s => s.GetTournamentByIdAsync(tournamentId)).ReturnsAsync(tournament);
         tournamentServiceMock.Setup(s => s.UpdateTournamentAsync(tournament)).Returns(Task.CompletedTask);
         var divisionServiceMock = new Mock<IDivisionService>();
+        var ranksServiceMock = new Mock<IRanksService>();
         var loggerMock = new Mock<ILogger<TournamentsMcpTools>>();
-        var tools = new TournamentsMcpTools(tournamentServiceMock.Object, divisionServiceMock.Object, _httpContextAccessorMock.Object, loggerMock.Object);
+        var tools = new TournamentsMcpTools(tournamentServiceMock.Object, divisionServiceMock.Object, ranksServiceMock.Object, _httpContextAccessorMock.Object, loggerMock.Object);
 
         var markdown = "# Rally Cup Rules\n\n- Play fair";
         var result = await tools.UpdateTournamentRulesAsync(tournamentId.ToString(), markdown);

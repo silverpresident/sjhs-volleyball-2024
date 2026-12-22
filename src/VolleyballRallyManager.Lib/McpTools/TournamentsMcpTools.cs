@@ -12,12 +12,14 @@ public sealed class TournamentsMcpTools : McpToolBase
 {
     private readonly ITournamentService _service;
     private readonly IDivisionService _divisionService;
+    private readonly IRanksService _ranksService;
     private readonly ILogger<TournamentsMcpTools> _logger;
 
-    public TournamentsMcpTools(ITournamentService service, IDivisionService divisionService, IHttpContextAccessor accessor, ILogger<TournamentsMcpTools> logger) : base(accessor)
+    public TournamentsMcpTools(ITournamentService service, IDivisionService divisionService, IRanksService ranksService, IHttpContextAccessor accessor, ILogger<TournamentsMcpTools> logger) : base(accessor)
     {
         _service = service;
         _divisionService = divisionService;
+        _ranksService = ranksService;
         _logger = logger;
     }
 
@@ -194,6 +196,39 @@ public sealed class TournamentsMcpTools : McpToolBase
         if (!Guid.TryParse(teamId, out var id)) return McpJson.Error("teamId must be a GUID.");
         await _service.RecalculateTeamStatisticsAsync(id);
         return McpJson.Success(new { teamId = id, recalculated = true });
+    }
+
+    [McpServerTool, Description("Recalculates statistics for every team in a tournament. Requires Administrator or Judge role.")]
+    public async Task<string> RecalculateTournamentTeamStatisticsAsync(string tournamentId)
+    {
+        RequireRole("Administrator", "Judge");
+        if (!Guid.TryParse(tournamentId, out var id)) return McpJson.Error("tournamentId must be a GUID.");
+        var teams = await _service.GetTournamentTeamsAsync(id);
+        var teamIds = teams.Select(t => t.Id).Distinct().ToList();
+        foreach (var teamId in teamIds) await _service.RecalculateTeamStatisticsAsync(teamId);
+        return McpJson.Success(new { tournamentId = id, teamCount = teamIds.Count, recalculated = true });
+    }
+
+    [McpServerTool, Description("Updates division standings and ranks for one division or every division in a tournament. Requires Administrator or Judge role.")]
+    public async Task<string> UpdateDivisionRanksAsync(string tournamentId, string? divisionId = null)
+    {
+        RequireRole("Administrator", "Judge");
+        if (!Guid.TryParse(tournamentId, out var id)) return McpJson.Error("tournamentId must be a GUID.");
+        List<VolleyballRallyManager.Lib.Models.Division> divisions;
+        if (!string.IsNullOrWhiteSpace(divisionId))
+        {
+            if (!Guid.TryParse(divisionId, out var parsedDivisionId)) return McpJson.Error("divisionId must be a GUID.");
+            divisions = (await _service.GetTournamentDivisionsAsync(id)).Where(d => d.Id == parsedDivisionId).ToList();
+        }
+        else divisions = (await _service.GetTournamentDivisionsAsync(id)).ToList();
+        var results = new List<object>();
+        foreach (var division in divisions)
+        {
+            var teams = await _ranksService.UpdateDivisionRanksAsync(id, division.Id);
+            results.Add(new { divisionId = division.Id, divisionName = division.Name, teamCount = teams.Count,
+                teams = teams.Select(t => new { teamId = t.TeamId, teamName = t.Team?.Name, t.Rank, t.MatchesPlayed, t.Wins, t.Draws, t.Losses, t.TotalPoints, t.RankingPoints, t.ScoreFor, t.ScoreAgainst, t.SetsFor, t.SetsAgainst, t.SetsDifference }) });
+        }
+        return McpJson.Success(new { tournamentId = id, divisions = results });
     }
 
     [McpServerTool, Description("Gets a tournament overview with its divisions, rounds, and teams.")]

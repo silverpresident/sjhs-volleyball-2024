@@ -38,6 +38,8 @@ The names below are the actual MCP tool names. Parameters in brackets are option
 - `get_division_leaderboard(division_id)`: ordered division standings including match record, points, sets and scores. This is division-wide standings, distinct from round-specific details.
 - `get_teams_by_division(division_id)`; `get_tournament_division_details(tournament_id, division_id)`: team list or division detail.
 - `recalculate_team_statistics(team_id)`: recompute statistics from match results (Administrator or Judge).
+- `recalculate_tournament_team_statistics(tournament_id)`: recompute statistics for every distinct team registered in the tournament (Administrator or Judge).
+- `update_division_ranks(tournament_id, division_id?)`: synchronously recalculate division standings and ranks; omit `division_id` to update every tournament division (Administrator or Judge). Use after round finalization or bulk team statistics recalculation. Returns updated team records per division.
 - `get_tournament_round_summary(round_id)`; `get_tournament_round_details(round_id)`: inspect one round.
 - Division tools: `get_divisions`; `get_division(division_id)`; `create_division(name, color_hex="#007bff")`; `update_division(division_id, name, color_hex="#007bff")`; `delete_division(division_id)`. Deletion is blocked while referenced by tournament divisions, team divisions, or rounds.
 
