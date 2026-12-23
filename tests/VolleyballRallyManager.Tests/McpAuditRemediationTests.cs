@@ -140,4 +140,77 @@ public class McpAuditRemediationTests
         Assert.Contains(addedDivision.Id, assignedIds);
     }
 
+    [Fact]
+    public async Task UpdateTournamentDivisionsAsync_RejectsUnknownDivisionWithoutChangingExistingAssociations()
+    {
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        await using var context = new ApplicationDbContext(options);
+        var tournament = new Tournament { Id = Guid.NewGuid(), Name = "Active", TournamentDate = DateTime.Today, IsActive = true };
+        var division = new Division { Id = Guid.NewGuid(), Name = "Male" };
+        context.AddRange(tournament, division);
+        context.TournamentDivisions.Add(new TournamentDivision { Id = Guid.NewGuid(), TournamentId = tournament.Id, DivisionId = division.Id, Tournament = tournament, Division = division });
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        var service = new ActiveTournamentService(context, Mock.Of<ILogger<ActiveTournamentService>>(), Mock.Of<ITournamentService>());
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.UpdateTournamentDivisionsAsync(new List<Guid> { Guid.NewGuid() }));
+        Assert.Equal(new[] { division.Id }, await context.TournamentDivisions.Select(item => item.DivisionId).ToArrayAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task DeleteMatchAsync_RemovesFinishedDisputedMatchAndDependentRows()
+    {
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        await using var context = new ApplicationDbContext(options);
+        var match = new MatchModel { Id = Guid.NewGuid(), TournamentRoundId = Guid.NewGuid(), RoundTemplateId = Guid.NewGuid(), TournamentId = Guid.NewGuid(), HomeTeamId = Guid.NewGuid(), AwayTeamId = Guid.NewGuid(), ScheduledTime = DateTime.Now, CourtLocation = "Court 1", GroupName = "AUDIT", IsFinished = true, IsDisputed = true };
+        context.Matches.Add(match);
+        context.MatchSets.Add(new MatchSet { Id = Guid.NewGuid(), MatchId = match.Id, SetNumber = 1 });
+        context.MatchUpdates.Add(new MatchUpdate { Id = Guid.NewGuid(), MatchId = match.Id, Content = "Audit", UpdateType = UpdateType.Other });
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        var service = new MatchService(context, new TournamentChannel(Mock.Of<ILogger<TournamentChannel>>()), Mock.Of<ILogger<MatchService>>());
+
+        Assert.True(await service.DeleteMatchAsync(match.Id));
+        Assert.False(await context.Matches.AnyAsync(item => item.Id == match.Id, TestContext.Current.CancellationToken));
+        Assert.False(await context.MatchSets.AnyAsync(item => item.MatchId == match.Id, TestContext.Current.CancellationToken));
+        Assert.False(await context.MatchUpdates.AnyAsync(item => item.MatchId == match.Id, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task CreateNextRoundAsync_CreatesPlayoffRoundFromFinishedCompatiblePreviousRound()
+    {
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        await using var context = new ApplicationDbContext(options);
+        var tournament = new Tournament { Id = Guid.NewGuid(), Name = "Cup", TournamentDate = DateTime.Today };
+        var division = new Division { Id = Guid.NewGuid(), Name = "Male" };
+        var previousTemplate = new RoundTemplate { Id = Guid.NewGuid(), Name = "Semi Finals", Sequence = 2 };
+        var finalTemplate = new RoundTemplate { Id = Guid.NewGuid(), Name = "Final", Sequence = 3 };
+        var previousRound = new TournamentRound { Id = Guid.NewGuid(), TournamentId = tournament.Id, DivisionId = division.Id, RoundTemplateId = previousTemplate.Id, RoundNumber = 2, IsFinished = true };
+        context.AddRange(tournament, division, previousTemplate, finalTemplate, previousRound);
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        var service = new TournamentRoundService(context, Mock.Of<IRanksService>(), Mock.Of<ILogger<TournamentRoundService>>());
+
+        var round = await service.CreateNextRoundAsync(tournament.Id, division.Id, finalTemplate.Id, previousRound.Id, 2, TeamSelectionStrategy.TopByPoints, 0, TeamSelectionStrategy.Manual, MatchGenerationStrategy.SeededBracket, GroupGenerationStrategy.NoGroup, 0, true, "test-user");
+
+        Assert.True(round.IsPlayoff);
+        Assert.Equal(finalTemplate.Id, round.RoundTemplateId);
+        Assert.Equal(previousRound.Id, round.PreviousTournamentRoundId);
+    }
+
+    [Fact]
+    public async Task CreateNextRoundAsync_RejectsPreviousRoundFromAnotherDivision()
+    {
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        await using var context = new ApplicationDbContext(options);
+        var tournament = new Tournament { Id = Guid.NewGuid(), Name = "Cup", TournamentDate = DateTime.Today };
+        var requestedDivision = new Division { Id = Guid.NewGuid(), Name = "Male" };
+        var otherDivision = new Division { Id = Guid.NewGuid(), Name = "Female" };
+        var template = new RoundTemplate { Id = Guid.NewGuid(), Name = "Final", Sequence = 3 };
+        var previous = new TournamentRound { Id = Guid.NewGuid(), TournamentId = tournament.Id, DivisionId = otherDivision.Id, RoundTemplateId = template.Id, RoundNumber = 2, IsFinished = true };
+        context.AddRange(tournament, requestedDivision, otherDivision, template, previous);
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        var service = new TournamentRoundService(context, Mock.Of<IRanksService>(), Mock.Of<ILogger<TournamentRoundService>>());
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => service.CreateNextRoundAsync(tournament.Id, requestedDivision.Id, template.Id, previous.Id, 2, TeamSelectionStrategy.TopByPoints, 0, TeamSelectionStrategy.Manual, MatchGenerationStrategy.SeededBracket, GroupGenerationStrategy.NoGroup, 0, true, "test-user"));
+        Assert.Contains("specified tournament and division", exception.Message);
+    }
+
 }

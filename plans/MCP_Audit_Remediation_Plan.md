@@ -66,9 +66,11 @@ Implemented in the current working branch:
 - Division-rank reads load team navigation data; leaderboard output uses a flat JSON-safe projection.
 - Bulletin priority enum now accepts the documented values while preserving legacy values.
 - Playbook guidance and regression tests were updated. Test run passed: 27 passed, 0 failed.
+- Phase 1 non-bulletin regression coverage was extended on 2026-12-22 for finished/disputed deletion with dependent rows, invalid active-division replacement, compatible/incompatible next-round creation, match-detail officials/dispute fields, empty current-set responses, round-team counts, and leaderboard/division-rank identity fields. Test run passed: 35 passed, 0 failed.
 
 Still pending:
 
 - Reproduce the reported finished/disputed match deletion against the target SQL Server and verify the explicit child cleanup there.
+- Run the new deletion regression against a disposable SQL Server database; LocalDB tooling and a SQL Server service were unavailable in the implementation environment.
 - Investigate stale read-after-write and HTTP 502 observations using deployed transport/server traces; no application retry was added because writes are not idempotency-protected.
 - Audit artifact cleanup remains a separate data operation. The target database must be reachable and the exact match, template, and disabled user references reviewed before deleting records. No audit data has been removed by this implementation pass.
