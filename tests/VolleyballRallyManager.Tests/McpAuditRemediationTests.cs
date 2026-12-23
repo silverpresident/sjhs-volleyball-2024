@@ -139,4 +139,5 @@ public class McpAuditRemediationTests
         Assert.Contains(currentDivision.Id, assignedIds);
         Assert.Contains(addedDivision.Id, assignedIds);
     }
+
 }
